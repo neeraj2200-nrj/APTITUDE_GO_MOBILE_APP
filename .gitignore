@@ -1,0 +1,88 @@
+# -------------------------------------------------------------------------
+# APTITUDE GO - COMPREHENSIVE FLUTTER .GITIGNORE
+# Only necessary source files and resources will be tracked.
+# -------------------------------------------------------------------------
+
+# OS / System Metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.swp
+*~
+
+# Compilation and Log files
+*.class
+*.log
+*.pyc
+.buildlog/
+.history
+
+# IDE and Editor settings
+# ----------------------
+# IntelliJ / Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# VS Code
+.vscode/
+
+# Xcode / Mac / iOS Specific
+# -------------------------
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.pbxuser
+xcuserdata/
+DerivedData/
+Pods/
+.symlinks/
+*.xcworkspace
+
+# Flutter / Dart / Package Managers
+# ---------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+/doc/api/
+
+# Android Specific
+# ----------------
+/android/.gradle/
+/android/local.properties
+/android/key.properties
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+/android/app/build/
+/android/.cxx/
+/android/GeneratedPluginRegistrant.java
+
+# Keystores and Certificates (Security)
+*.keystore
+*.jks
+*.p12
+*.pem
+*.der
+
+# Windows Specific Desktop build files
+# ------------------------------------
+/windows/flutter/ephemeral/
+*.CMakeLists.txt.user
+/windows/CMakeLists.txt.user
+
+# Linux Specific Desktop build files
+# ----------------------------------
+/linux/flutter/ephemeral/
+
+# macOS Specific Desktop build files
+# ----------------------------------
+/macos/Flutter/ephemeral/
