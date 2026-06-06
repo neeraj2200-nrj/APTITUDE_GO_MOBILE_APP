@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'services/local_db.dart';
 import 'config.dart';
@@ -21,6 +22,11 @@ final bool isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await dotenv.load(fileName: ".env");
+  } catch (e) {
+    print("Could not load .env file: $e");
+  }
   await LocalDatabase().init();
   runApp(const AptitudeGoApp());
 }

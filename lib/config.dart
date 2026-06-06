@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AppConfig {
+  // EmailJS Configuration
+  static String get emailJsServiceId => dotenv.env['EMAILJS_SERVICE_ID'] ?? 'service_2js9u4i';
+  static String get emailJsTemplateId => dotenv.env['EMAILJS_TEMPLATE_ID'] ?? 'template_r4cypyl';
+  static String get emailJsPublicKey => dotenv.env['EMAILJS_PUBLIC_KEY'] ?? 'y7apuJA-95V4w0aUQ';
+
   // Can be updated dynamically from the login screen (e.g. for real devices)
   static String baseUrl = 'http://192.168.1.7:8000';
 

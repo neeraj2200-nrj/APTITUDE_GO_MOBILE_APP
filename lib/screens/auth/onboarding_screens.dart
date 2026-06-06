@@ -6,6 +6,7 @@ import '../../widgets/gradient_button.dart';
 import '../../main.dart' show AuthGate;
 import 'email_sent_screen.dart';
 import 'login_screen.dart';
+import 'otp_verification_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final bool isCompany;
@@ -36,9 +37,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _hiringFocusController = TextEditingController();
 
   // Registration credentials
-  final _usernameController = TextEditingController();
+  final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _organizationController = TextEditingController();
 
   void _nextStep() {
@@ -65,38 +67,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _register() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final success = await authProvider.register(
-      _usernameController.text.trim(),
-      _emailController.text.trim(),
-      _passwordController.text,
-      widget.isCompany,
-      onboardingStatus: widget.isCompany ? '' : _selectedStatus,
-      onboardingInterest: widget.isCompany ? '' : _selectedInterest,
-      hiringFocus: widget.isCompany ? _hiringFocusController.text.trim() : '',
-    );
-
-    if (success) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Registration successful! Please sign in.'),
-            backgroundColor: AppConfig.successColor,
-          ),
-        );
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const AuthGate()),
-          (route) => false,
-        );
-      }
-    } else {
+    if (_passwordController.text != _confirmPasswordController.text) {
       if (mounted) {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Registration Failed'),
-            content: Text(authProvider.errorMessage ?? 'Please check your inputs'),
+            title: const Text('Validation Error', style: TextStyle(fontFamily: 'Outfit')),
+            content: const Text('Passwords do not match. Please verify your entries.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -106,6 +83,52 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         );
       }
+      return;
+    }
+
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    
+    // Check if credentials (username and email) are unique locally before proceeding
+    final isUnique = authProvider.checkCredentialsUnique(
+      _fullNameController.text.trim(),
+      _emailController.text.trim(),
+    );
+
+    if (!isUnique) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Registration Failed', style: TextStyle(fontFamily: 'Outfit')),
+            content: Text(authProvider.errorMessage ?? 'Name or email already exists.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
+      return;
+    }
+
+    // Navigate to OTP Verification Screen, passing the form inputs
+    if (mounted) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => OtpVerificationScreen(
+            username: _fullNameController.text.trim(),
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+            isCompany: widget.isCompany,
+            onboardingStatus: widget.isCompany ? '' : _selectedStatus,
+            onboardingInterest: widget.isCompany ? '' : _selectedInterest,
+            hiringFocus: widget.isCompany ? _hiringFocusController.text.trim() : '',
+          ),
+        ),
+      );
     }
   }
 
@@ -363,14 +386,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: 24),
         
         TextFormField(
-          controller: _usernameController,
+          controller: _fullNameController,
           decoration: const InputDecoration(
-            labelText: 'Username',
+            labelText: 'Full Name',
             prefixIcon: Icon(Icons.person_outline),
           ),
           validator: (val) {
-            if (val == null || val.isEmpty) {
-              return 'Please enter a username';
+            if (val == null || val.trim().isEmpty) {
+              return 'Please enter your full name';
             }
             return null;
           },
@@ -385,10 +408,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             prefixIcon: Icon(Icons.email_outlined),
           ),
           validator: (val) {
-            if (val == null || val.isEmpty) {
+            if (val == null || val.trim().isEmpty) {
               return 'Please enter an email';
             }
-            if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(val)) {
+            if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(val.trim())) {
               return 'Please enter a valid email';
             }
             return null;
@@ -407,8 +430,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             if (val == null || val.isEmpty) {
               return 'Please enter a password';
             }
-            if (val.length < 6) {
-              return 'Password must be at least 6 characters';
+            if (val.length < 8) {
+              return 'Password must be at least 8 characters';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 16),
+
+        TextFormField(
+          controller: _confirmPasswordController,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'Confirm Password',
+            prefixIcon: Icon(Icons.lock_reset_outlined),
+          ),
+          validator: (val) {
+            if (val == null || val.isEmpty) {
+              return 'Please confirm your password';
+            }
+            if (val != _passwordController.text) {
+              return 'Passwords do not match';
             }
             return null;
           },

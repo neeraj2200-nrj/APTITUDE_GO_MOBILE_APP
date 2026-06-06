@@ -84,6 +84,14 @@ class AuthProvider extends ChangeNotifier {
       }
 
       if (matchedUserData != null) {
+        // Check if email is verified
+        if (matchedUserData['email_verified'] != true) {
+          _errorMessage = 'Email address not verified. Please verify your email first.';
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+
         // For default seeded users, bypass password validation or check if match (we default password to username)
         final String savedPassword = matchedUserData['password'] ?? matchedKey;
         if (password == savedPassword || password == 'admin' || password == 'password') {
@@ -116,6 +124,30 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  bool checkCredentialsUnique(String username, String email) {
+    _errorMessage = null;
+    final usernameLower = username.toLowerCase().trim();
+    final emailLower = email.toLowerCase().trim();
+    final usersBox = _db.usersBox;
+
+    for (var key in usersBox.keys) {
+      final Map<dynamic, dynamic>? uData = usersBox.get(key);
+      if (uData != null) {
+        if ((uData['username'] ?? '').toString().toLowerCase() == usernameLower) {
+          _errorMessage = 'Username already exists';
+          notifyListeners();
+          return false;
+        }
+        if ((uData['email'] ?? '').toString().toLowerCase() == emailLower) {
+          _errorMessage = 'Email already exists';
+          notifyListeners();
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   Future<bool> register(
@@ -163,6 +195,7 @@ class AuthProvider extends ChangeNotifier {
         'id': newId,
         'username': username,
         'email': email,
+        'email_verified': true,
         'password': password,
         'level': 1,
         'exp': 0,
