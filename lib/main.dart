@@ -14,6 +14,7 @@ import 'providers/chat_provider.dart';
 import 'providers/events_provider.dart';
 import 'providers/admin_provider.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/auth/splash_screen.dart';
 import 'screens/candidate/candidate_dashboard.dart';
 import 'screens/recruiter/recruiter_dashboard.dart';
 import 'screens/admin/admin_dashboard.dart';
@@ -61,7 +62,7 @@ class AptitudeGoApp extends StatelessWidget {
         ),
         textTheme: isTest
             ? ThemeData.light().textTheme
-            : GoogleFonts.interTextTheme(ThemeData.light().textTheme),
+            : GoogleFonts.plusJakartaSansTextTheme(ThemeData.light().textTheme),
         appBarTheme: AppBarTheme(
           color: Colors.transparent,
           iconTheme: const IconThemeData(color: AppConfig.textDark),
@@ -71,7 +72,7 @@ class AptitudeGoApp extends StatelessWidget {
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 )
-              : GoogleFonts.outfit(
+              : GoogleFonts.plusJakartaSans(
                   color: AppConfig.textDark,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -79,17 +80,29 @@ class AptitudeGoApp extends StatelessWidget {
           elevation: 0,
         ),
         inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
+          filled: false,
+          fillColor: Colors.transparent,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: Colors.black12),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9999),
             borderSide: const BorderSide(color: Colors.black12),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppConfig.primaryColor, width: 2),
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: AppConfig.primaryColor, width: 1.5),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: AppConfig.dangerColor, width: 1.5),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: AppConfig.dangerColor, width: 2.0),
+          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         ),
       ),
       
@@ -105,7 +118,7 @@ class AptitudeGoApp extends StatelessWidget {
         ),
         textTheme: isTest
             ? ThemeData.dark().textTheme
-            : GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
+            : GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme),
         appBarTheme: AppBarTheme(
           color: Colors.transparent,
           iconTheme: const IconThemeData(color: AppConfig.textLight),
@@ -115,7 +128,7 @@ class AptitudeGoApp extends StatelessWidget {
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 )
-              : GoogleFonts.outfit(
+              : GoogleFonts.plusJakartaSans(
                   color: AppConfig.textLight,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -123,21 +136,33 @@ class AptitudeGoApp extends StatelessWidget {
           elevation: 0,
         ),
         inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: AppConfig.cardDark,
+          filled: false,
+          fillColor: Colors.transparent,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: Colors.white12),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9999),
             borderSide: const BorderSide(color: Colors.white12),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppConfig.primaryColor, width: 2),
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: AppConfig.primaryColor, width: 1.5),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: AppConfig.dangerColor, width: 1.5),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(9999),
+            borderSide: const BorderSide(color: AppConfig.dangerColor, width: 2.0),
+          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         ),
       ),
       
-      home: const AuthGate(),
+      home: const SplashScreen(),
     ),
   );
 }

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/category_model.dart';
@@ -10,7 +9,7 @@ class PracticeProvider extends ChangeNotifier {
 
   List<CategoryModel> _generalCategories = [];
   List<CategoryModel> _companyCategories = [];
-  List<dynamic> _pdfs = [];
+  List<dynamic> _materials = [];
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -24,7 +23,7 @@ class PracticeProvider extends ChangeNotifier {
 
   List<CategoryModel> get generalCategories => _generalCategories;
   List<CategoryModel> get companyCategories => _companyCategories;
-  List<dynamic> get pdfs => _pdfs;
+  List<dynamic> get materials => _materials;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -86,34 +85,69 @@ class PracticeProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> fetchPdfs() async {
+  Future<void> fetchMaterials() async {
     _isLoading = true;
     notifyListeners();
 
     // Small delay to simulate local fetching
     await Future.delayed(const Duration(milliseconds: 200));
 
-    _pdfs = [
+    _materials = [
       {
-        'name': 'Quantitative Aptitude Formula Sheet.pdf',
-        'url': 'local_assets://pdfs/quant_formula.pdf',
-        'size': '420 KB',
+        'name': '01 Quantitative Aptitude & Numerical Ability',
+        'filename': '01_Quantitative_Aptitude_Numerical_Ability_Full_Content.pdf',
+        'size': '65.3 KB',
       },
       {
-        'name': 'Logical Reasoning Puzzles Guide.pdf',
-        'url': 'local_assets://pdfs/logical_puzzles.pdf',
-        'size': '1.2 MB',
+        'name': '02 Logical Reasoning & Analytical Ability',
+        'filename': '02_Logical_Reasoning_Analytical_Ability_Full_Content.pdf',
+        'size': '64.7 KB',
       },
       {
-        'name': 'Verbal Ability Synonyms Practice.pdf',
-        'url': 'local_assets://pdfs/verbal_practice.pdf',
-        'size': '850 KB',
+        'name': '03 Verbal Ability & English Comprehension',
+        'filename': '03_Verbal_Ability_English_Comprehension_Full_Content.pdf',
+        'size': '54.2 KB',
       },
       {
-        'name': 'Computer Architecture Fundamentals.pdf',
-        'url': 'local_assets://pdfs/computer_fundamentals.pdf',
-        'size': '2.1 MB',
-      }
+        'name': '04 Data Interpretation and Analysis',
+        'filename': '04_Data_Interpretation_and_Analysis_Full_Content.pdf',
+        'size': '52.5 KB',
+      },
+      {
+        'name': '05 Abstract Reasoning & Non-Verbal Reasoning',
+        'filename': '05_Abstract_Reasoning_Non-Verbal_Reasoning_Full_Content.pdf',
+        'size': '52.1 KB',
+      },
+      {
+        'name': '06 Technical Aptitude (Programming & AI/ML)',
+        'filename': '06_Technical_Aptitude_Basic_Programming_and_AIML_Concepts_Full_Content.pdf',
+        'size': '58.0 KB',
+      },
+      {
+        'name': 'Core Aptitude Level Questions',
+        'filename': 'core_aptitudelevel_questions.pdf',
+        'size': '197.2 KB',
+      },
+      {
+        'name': 'HR Interview Guide - Part 1',
+        'filename': 'hr_interview_part1.pdf',
+        'size': '21.6 MB',
+      },
+      {
+        'name': 'HR Interview Guide - Part 2',
+        'filename': 'hr_interview_part2.pdf',
+        'size': '21.6 MB',
+      },
+      {
+        'name': 'HR Interview Guide - Part 3',
+        'filename': 'hr_interview_part3.pdf',
+        'size': '21.6 MB',
+      },
+      {
+        'name': 'HR Interview Guide - Part 4',
+        'filename': 'hr_interview_part4.pdf',
+        'size': '21.6 MB',
+      },
     ];
 
     _isLoading = false;
@@ -146,18 +180,31 @@ class PracticeProvider extends ChangeNotifier {
         return false;
       }
       
+      final String? unlimitedUntilStr = userRecord['unlimited_lives_until'];
+      bool hasUnlimitedLives = false;
+      if (unlimitedUntilStr != null) {
+        try {
+          final DateTime expiry = DateTime.parse(unlimitedUntilStr);
+          if (expiry.isAfter(DateTime.now())) {
+            hasUnlimitedLives = true;
+          }
+        } catch (_) {}
+      }
+
       final int userLives = int.tryParse(userRecord['lives'].toString()) ?? 5;
-      if (userLives < 1) {
+      if (!hasUnlimitedLives && userLives < 1) {
         _errorMessage = 'No lives remaining.';
         _isLoading = false;
         notifyListeners();
         return false; // No lives remaining
       }
 
-      // Deduct 1 life immediately upon starting the attempt
+      // Deduct 1 life immediately upon starting the attempt if not unlimited
       final Map<String, dynamic> updatedUser = Map<String, dynamic>.from(userRecord);
-      updatedUser['lives'] = userLives - 1;
-      await _db.usersBox.put(currentUsername, updatedUser);
+      if (!hasUnlimitedLives) {
+        updatedUser['lives'] = userLives - 1;
+        await _db.usersBox.put(currentUsername, updatedUser);
+      }
 
       final categoriesBox = _db.categoriesBox;
       final Map<dynamic, dynamic>? catRecord = categoriesBox.get(slug);

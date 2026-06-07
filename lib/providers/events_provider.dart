@@ -412,7 +412,7 @@ class EventsProvider extends ChangeNotifier {
           final bool isCompany = uData['is_company'] == true;
           final bool isSuperuser = uData['is_superuser'] == true;
           
-          if (!isCompany && !isSuperuser) {
+          if (!isCompany && !isSuperuser && uData['username'] != 'candidate') {
             final Map<String, dynamic> cleanUser = Map<String, dynamic>.from(uData);
             list.add(CandidateInfoModel.fromJson(cleanUser));
           }

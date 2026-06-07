@@ -1,46 +1,62 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import '../../config.dart';
+import '../../providers/events_provider.dart';
+import '../../models/event_model.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 import 'practice_dashboard.dart';
 import 'events_list_screen.dart';
 
-class ArenaHomeScreen extends StatelessWidget {
+class ArenaHomeScreen extends StatefulWidget {
   const ArenaHomeScreen({Key? key}) : super(key: key);
+
+  @override
+  State<ArenaHomeScreen> createState() => _ArenaHomeScreenState();
+}
+
+class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<EventsProvider>(context, listen: false).fetchTalentCandidates();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header
           const SizedBox(height: 10),
           Center(
-            child: ShaderMask(
-              shaderCallback: (bounds) => AppConfig.primaryGradient.createShader(bounds),
-              child: const Text(
-                'Game Arena',
-                style: TextStyle(
-                  fontFamily: 'Outfit',
-                  fontSize: 32,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                ),
+            child: Text(
+              'The Arena',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                color: AppConfig.primaryColor,
+                letterSpacing: -0.5,
               ),
             ),
           ),
           const SizedBox(height: 6),
-          const Center(
+          Center(
             child: Text(
               'Choose your battleground and prove your skills.',
-              style: TextStyle(color: AppConfig.textMuted, fontSize: 14),
+              style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 14, fontWeight: FontWeight.w500),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 32),
 
-          // Modes Grid/List
+          // Modes List using Tactile Cards
           _buildModeCard(
             context: context,
             icon: '🎯',
@@ -49,12 +65,12 @@ class ArenaHomeScreen extends StatelessWidget {
             buttonText: 'Enter Arena',
             isDark: isDark,
             gradient: const LinearGradient(
-              colors: [Color(0xFFE0E7FF), Color(0xFFFAE8FF)],
+              colors: [Color(0xFFE0E0FF), Color(0xFFE6E8EE)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             darkGradient: LinearGradient(
-              colors: [const Color(0xFF4F46E5).withOpacity(0.2), const Color(0xFF7C3AED).withOpacity(0.2)],
+              colors: [const Color(0xFF4B53BB).withOpacity(0.15), const Color(0xFF6351A2).withOpacity(0.15)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -67,7 +83,7 @@ class ArenaHomeScreen extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
           _buildModeCard(
             context: context,
@@ -77,14 +93,14 @@ class ArenaHomeScreen extends StatelessWidget {
             buttonText: 'Explore Events',
             isDark: isDark,
             badgeText: 'NEW',
-            badgeColor: const Color(0xFFEF4444),
+            badgeColor: AppConfig.dangerColor,
             gradient: const LinearGradient(
-              colors: [Color(0xFFFECACA), Color(0xFFBFDBFE)],
+              colors: [Color(0xFFFFDAD6), Color(0xFFE0E0FF)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             darkGradient: LinearGradient(
-              colors: [const Color(0xFFEF4444).withOpacity(0.2), const Color(0xFF3B82F6).withOpacity(0.2)],
+              colors: [AppConfig.dangerColor.withOpacity(0.15), const Color(0xFF4B53BB).withOpacity(0.15)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -97,55 +113,184 @@ class ArenaHomeScreen extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 32),
 
-          _buildModeCard(
-            context: context,
-            icon: '⚔️',
-            title: 'VS Online',
-            description: 'Challenge other players in real-time 1v1 matchmaking battles. Winner takes all.',
-            buttonText: 'Locked',
-            isDark: isDark,
-            badgeText: 'LIVE',
-            badgeColor: AppConfig.accentColor,
-            isDisabled: true,
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFEF3C7), Color(0xFFFFEDD5)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            darkGradient: LinearGradient(
-              colors: [const Color(0xFFD97706).withOpacity(0.1), const Color(0xFFF59E0B).withOpacity(0.1)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            onPressed: () {},
+          // Leaderboard Section Header
+          Row(
+            children: [
+              const Text('🏆', style: TextStyle(fontSize: 24)),
+              const SizedBox(width: 8),
+              Text(
+                'Global Leaderboard',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 
-          _buildModeCard(
-            context: context,
-            icon: '🏆',
-            title: 'Tournament',
-            description: 'Compete in massive daily events for exclusive rewards and leaderboard fame.',
-            buttonText: 'Locked',
-            isDark: isDark,
-            badgeText: 'SOON',
-            badgeColor: Colors.black,
-            isDisabled: true,
-            gradient: const LinearGradient(
-              colors: [Color(0xFFDCFCE7), Color(0xFFECFCCB)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            darkGradient: LinearGradient(
-              colors: [const Color(0xFF059669).withOpacity(0.1), const Color(0xFF10B850).withOpacity(0.1)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            onPressed: () {},
+          // Leaderboard Card
+          Consumer<EventsProvider>(
+            builder: (context, eventsProvider, child) {
+              if (eventsProvider.isLoading && eventsProvider.candidatesList.isEmpty) {
+                return const TactileCard(
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24.0),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                );
+              }
+
+              final candidates = List<CandidateInfoModel>.from(eventsProvider.candidatesList);
+              // Sort by level desc, then exp desc
+              candidates.sort((a, b) {
+                if (b.level != a.level) {
+                  return b.level.compareTo(a.level);
+                }
+                return b.exp.compareTo(a.exp);
+              });
+
+              if (candidates.isEmpty) {
+                return TactileCard(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text(
+                        'No players found on the leaderboard.',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: AppConfig.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return TactileCard(
+                padding: const EdgeInsets.all(12),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: candidates.length,
+                  separatorBuilder: (context, index) => Divider(
+                    color: isDark ? Colors.white12 : Colors.black12,
+                    height: 1,
+                  ),
+                  itemBuilder: (context, index) {
+                    final candidate = candidates[index];
+                    final rank = index + 1;
+
+                    Widget rankWidget;
+                    if (rank == 1) {
+                      rankWidget = const Text('🥇', style: TextStyle(fontSize: 22));
+                    } else if (rank == 2) {
+                      rankWidget = const Text('🥈', style: TextStyle(fontSize: 22));
+                    } else if (rank == 3) {
+                      rankWidget = const Text('🥉', style: TextStyle(fontSize: 22));
+                    } else {
+                      rankWidget = Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.03),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '#$rank',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppConfig.textMuted,
+                          ),
+                        ),
+                      );
+                    }
+
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                      child: Row(
+                        children: [
+                          rankWidget,
+                          const SizedBox(width: 14),
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: AppConfig.primaryColor.withOpacity(0.15),
+                            child: Text(
+                              candidate.username.isNotEmpty ? candidate.username[0].toUpperCase() : '?',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.bold,
+                                color: AppConfig.primaryColor,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  candidate.username,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                  ),
+                                ),
+                                if (candidate.organization.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    candidate.organization,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 11,
+                                      color: AppConfig.textMuted,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppConfig.primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Lvl ${candidate.level}',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: AppConfig.primaryColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${candidate.exp} XP',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 80), // Safe bottom spacing
         ],
       ),
     );
@@ -165,38 +310,24 @@ class ArenaHomeScreen extends StatelessWidget {
     Color? badgeColor,
     bool isDisabled = false,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? AppConfig.cardDark : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white12 : Colors.black12,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+    return TactileCard(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Visual Section
+          // Visual Top Section
           Container(
-            height: 120,
+            height: 110,
             decoration: BoxDecoration(
               gradient: isDark ? darkGradient : gradient,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             child: Stack(
               children: [
                 Center(
                   child: Text(
                     icon,
-                    style: const TextStyle(fontSize: 54),
+                    style: const TextStyle(fontSize: 50),
                   ),
                 ),
                 if (badgeText != null)
@@ -206,15 +337,15 @@ class ArenaHomeScreen extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isDisabled ? Colors.grey[700] : badgeColor,
+                        color: isDisabled ? Colors.grey[600] : badgeColor,
                         borderRadius: BorderRadius.circular(50),
                       ),
                       child: Text(
                         badgeText,
-                        style: const TextStyle(
+                        style: GoogleFonts.plusJakartaSans(
                           color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -223,51 +354,35 @@ class ArenaHomeScreen extends StatelessWidget {
             ),
           ),
 
-          // Content Section
+          // Content Bottom Section
           Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontFamily: 'Outfit',
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : AppConfig.textDark,
+                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   description,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     color: AppConfig.textMuted,
                     height: 1.5,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  height: 44,
-                  child: ElevatedButton(
-                    onPressed: isDisabled ? null : onPressed,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isDisabled
-                          ? Colors.grey[400]
-                          : (title == 'VS Online' ? AppConfig.accentColor : AppConfig.primaryColor),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      buttonText,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                    ),
-                  ),
+                TactileButton(
+                  text: buttonText,
+                  onPressed: isDisabled ? null : onPressed,
+                  isPrimary: !isDisabled,
                 ),
               ],
             ),

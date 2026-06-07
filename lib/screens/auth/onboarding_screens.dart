@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/gradient_button.dart';
-import '../../main.dart' show AuthGate;
-import 'email_sent_screen.dart';
-import 'login_screen.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 import 'otp_verification_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -43,9 +41,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _confirmPasswordController = TextEditingController();
   final _organizationController = TextEditingController();
 
+  @override
+  void dispose() {
+    _hiringFocusController.dispose();
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _organizationController.dispose();
+    super.dispose();
+  }
+
   void _nextStep() {
     int maxSteps = widget.isCompany ? 1 : 2;
     if (_currentStep < maxSteps) {
+      if (_currentStep == 0 && widget.isCompany) {
+        if (!_formKey.currentState!.validate()) return;
+      }
       setState(() {
         _currentStep++;
       });
@@ -72,12 +84,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Validation Error', style: TextStyle(fontFamily: 'Outfit')),
-            content: const Text('Passwords do not match. Please verify your entries.'),
+            backgroundColor: AppConfig.surfaceContainer,
+            title: Text(
+              'Validation Error',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.textDark),
+            ),
+            content: Text(
+              'Passwords do not match. Please verify your entries.',
+              style: GoogleFonts.plusJakartaSans(color: AppConfig.textDark),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
+                child: Text(
+                  'OK',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
+                ),
               ),
             ],
           ),
@@ -88,7 +110,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     
-    // Check if credentials (username and email) are unique locally before proceeding
+    // Check if credentials are unique locally
     final isUnique = authProvider.checkCredentialsUnique(
       _fullNameController.text.trim(),
       _emailController.text.trim(),
@@ -99,12 +121,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Registration Failed', style: TextStyle(fontFamily: 'Outfit')),
-            content: Text(authProvider.errorMessage ?? 'Name or email already exists.'),
+            backgroundColor: AppConfig.surfaceContainer,
+            title: Text(
+              'Registration Failed',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.textDark),
+            ),
+            content: Text(
+              authProvider.errorMessage ?? 'Name or email already exists.',
+              style: GoogleFonts.plusJakartaSans(color: AppConfig.textDark),
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
+                child: Text(
+                  'OK',
+                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
+                ),
               ),
             ],
           ),
@@ -113,7 +145,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
-    // Navigate to OTP Verification Screen, passing the form inputs
+    // Go to verification screen
     if (mounted) {
       Navigator.push(
         context,
@@ -135,32 +167,46 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    int maxSteps = widget.isCompany ? 1 : 2;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.isCompany ? 'Recruiter Onboarding' : 'Candidate Onboarding',
-          style: const TextStyle(fontFamily: 'Outfit'),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: _prevStep,
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Step indicator
-              _buildStepIndicator(),
-              const SizedBox(height: 32),
-              
-              // Dynamic Step View
-              Expanded(
+    return EtherealBackground(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Top Nav
+            Row(
+              children: [
+                IconButton(
+                  icon: Icon(Icons.arrow_back, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+                  onPressed: _prevStep,
+                ),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      widget.isCompany ? 'Recruiter Onboarding' : 'Candidate Onboarding',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 48),
+              ],
+            ),
+            const SizedBox(height: 16),
+            
+            // Step indicator
+            _buildStepIndicator(),
+            const SizedBox(height: 24),
+            
+            // Step content inside glass panel
+            Expanded(
+              child: GlassCard(
+                padding: const EdgeInsets.all(20),
                 child: SingleChildScrollView(
                   child: Form(
                     key: _formKey,
@@ -168,42 +214,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              
-              // Bottom Buttons
-              Row(
-                children: [
-                  if (_currentStep > 0)
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _prevStep,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(color: AppConfig.primaryColor),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text('Back', style: TextStyle(color: AppConfig.primaryColor)),
-                      ),
-                    ),
-                  if (_currentStep > 0) const SizedBox(width: 16),
+            ),
+            const SizedBox(height: 20),
+            
+            // Bottom Action buttons
+            Row(
+              children: [
+                if (_currentStep > 0)
                   Expanded(
-                    child: Consumer<AuthProvider>(
-                      builder: (context, auth, child) {
-                        int maxSteps = widget.isCompany ? 1 : 2;
-                        return GradientButton(
-                          text: _currentStep == maxSteps ? 'Sign Up' : 'Next',
-                          isLoading: auth.isLoading,
-                          onPressed: _nextStep,
-                        );
-                      },
+                    child: TactileButton(
+                      text: 'Back',
+                      isPrimary: false,
+                      onPressed: _prevStep,
+                      icon: Icons.navigate_before,
                     ),
                   ),
-                ],
-              ),
-            ],
-          ),
+                if (_currentStep > 0) const SizedBox(width: 16),
+                Expanded(
+                  child: Consumer<AuthProvider>(
+                    builder: (context, auth, child) {
+                      return TactileButton(
+                        text: _currentStep == maxSteps ? 'Register' : 'Next',
+                        isLoading: auth.isLoading,
+                        onPressed: _nextStep,
+                        icon: _currentStep == maxSteps ? Icons.person_add : Icons.navigate_next,
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -211,6 +252,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _buildStepIndicator() {
     int totalSteps = widget.isCompany ? 2 : 3;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(totalSteps, (index) {
@@ -218,27 +260,43 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return Row(
           children: [
             Container(
-              width: 32,
-              height: 32,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: isActive ? AppConfig.primaryColor : Colors.grey[700],
+                gradient: isActive ? AppConfig.primaryGradient : null,
+                color: isActive ? null : (isDark ? const Color(0xFF1B1E30) : const Color(0xFFECEEF4)),
                 shape: BoxShape.circle,
+                boxShadow: isActive
+                    ? [
+                        BoxShadow(
+                          color: AppConfig.primaryColor.withOpacity(0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        )
+                      ]
+                    : null,
               ),
               child: Center(
                 child: Text(
                   '${index + 1}',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: isActive ? Colors.white : AppConfig.textMuted,
                     fontWeight: FontWeight.bold,
+                    fontSize: 14,
                   ),
                 ),
               ),
             ),
             if (index < totalSteps - 1)
               Container(
-                width: 40,
-                height: 3,
-                color: index < _currentStep ? AppConfig.primaryColor : Colors.grey[700],
+                width: 48,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: index < _currentStep 
+                      ? AppConfig.primaryColor 
+                      : (isDark ? const Color(0xFF1B1E30) : const Color(0xFFECEEF4)),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
           ],
         );
@@ -267,29 +325,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // CANDIDATE STEP 1: STATUS
   Widget _buildCandidateStep1(bool isDark) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'What is your current status?',
-          style: TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.bold),
+          style: GoogleFonts.plusJakartaSans(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
         ),
-        const SizedBox(height: 8),
-        const Text('Select the status that matches you best', style: TextStyle(color: AppConfig.textMuted)),
+        const SizedBox(height: 6),
+        Text(
+          'Select the status that matches you best', 
+          style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13),
+        ),
         const SizedBox(height: 24),
         ..._statuses.map((status) {
           bool selected = _selectedStatus == status;
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: selected ? AppConfig.primaryColor.withOpacity(0.1) : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              color: selected 
+                  ? AppConfig.primaryColor.withOpacity(isDark ? 0.2 : 0.08) 
+                  : (isDark ? const Color(0xFF1B1E30) : Colors.white),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: selected ? AppConfig.primaryColor : Colors.grey.withOpacity(0.3),
+                color: selected ? AppConfig.primaryColor : Colors.transparent,
                 width: 2,
               ),
+              boxShadow: AppConfig.neumorphicRaisedShadows(isDark: isDark),
             ),
             child: RadioListTile<String>(
-              title: Text(status, style: const TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(
+                status, 
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                )
+              ),
               value: status,
               groupValue: _selectedStatus,
               onChanged: (val) {
@@ -306,29 +376,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // CANDIDATE STEP 2: INTERESTS
   Widget _buildCandidateStep2(bool isDark) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'What is your field of interest?',
-          style: TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.bold),
+          style: GoogleFonts.plusJakartaSans(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
         ),
-        const SizedBox(height: 8),
-        const Text('This helps us prioritize questions tailored to your field', style: TextStyle(color: AppConfig.textMuted)),
+        const SizedBox(height: 6),
+        Text(
+          'This helps us prioritize questions tailored to your field', 
+          style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13),
+        ),
         const SizedBox(height: 24),
         ..._interests.map((interest) {
           bool selected = _selectedInterest == interest;
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: selected ? AppConfig.primaryColor.withOpacity(0.1) : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              color: selected 
+                  ? AppConfig.primaryColor.withOpacity(isDark ? 0.2 : 0.08) 
+                  : (isDark ? const Color(0xFF1B1E30) : Colors.white),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: selected ? AppConfig.primaryColor : Colors.grey.withOpacity(0.3),
+                color: selected ? AppConfig.primaryColor : Colors.transparent,
                 width: 2,
               ),
+              boxShadow: AppConfig.neumorphicRaisedShadows(isDark: isDark),
             ),
             child: RadioListTile<String>(
-              title: Text(interest, style: const TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(
+                interest, 
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                )
+              ),
               value: interest,
               groupValue: _selectedInterest,
               onChanged: (val) {
@@ -345,22 +427,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // RECRUITER STEP 1: HIRING FOCUS
   Widget _buildRecruiterStep1(bool isDark) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'What is your hiring focus?',
-          style: TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.bold),
+          style: GoogleFonts.plusJakartaSans(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
         ),
-        const SizedBox(height: 8),
-        const Text('Enter domains you focus on hiring (e.g. Full Stack, Data Science, MBA Finance)', style: TextStyle(color: AppConfig.textMuted)),
+        const SizedBox(height: 6),
+        Text(
+          'Enter domains you focus on hiring (e.g. Full Stack, Data Science, MBA Finance)', 
+          style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13),
+        ),
         const SizedBox(height: 24),
-        TextFormField(
+        TactileInput(
+          labelText: 'Hiring Focus',
+          hintText: 'e.g. IT Software, Finance',
+          prefixIcon: Icons.work_outline,
           controller: _hiringFocusController,
-          decoration: const InputDecoration(
-            labelText: 'Hiring Focus',
-            prefixIcon: Icon(Icons.work_outline),
-            hintText: 'e.g. IT Software, Finance',
-          ),
           validator: (val) {
             if (val == null || val.isEmpty) {
               return 'Please enter your hiring focus';
@@ -375,22 +458,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // FINAL STEP: REGISTER CREDENTIALS
   Widget _buildRegisterStep(bool isDark) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'Create Your Credentials',
-          style: TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.bold),
+          style: GoogleFonts.plusJakartaSans(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
         ),
-        const SizedBox(height: 8),
-        const Text('Fill in the final details to set up your profile', style: TextStyle(color: AppConfig.textMuted)),
+        const SizedBox(height: 6),
+        Text(
+          'Fill in the final details to set up your profile', 
+          style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13),
+        ),
         const SizedBox(height: 24),
         
-        TextFormField(
+        TactileInput(
+          labelText: 'Full Name',
+          hintText: 'John Doe',
+          prefixIcon: Icons.person_outline,
           controller: _fullNameController,
-          decoration: const InputDecoration(
-            labelText: 'Full Name',
-            prefixIcon: Icon(Icons.person_outline),
-          ),
           validator: (val) {
             if (val == null || val.trim().isEmpty) {
               return 'Please enter your full name';
@@ -398,15 +483,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         
-        TextFormField(
-          controller: _emailController,
+        TactileInput(
+          labelText: 'Email Address',
+          hintText: 'john.doe@example.com',
+          prefixIcon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(
-            labelText: 'Email Address',
-            prefixIcon: Icon(Icons.email_outlined),
-          ),
+          controller: _emailController,
           validator: (val) {
             if (val == null || val.trim().isEmpty) {
               return 'Please enter an email';
@@ -417,15 +501,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         
-        TextFormField(
-          controller: _passwordController,
+        TactileInput(
+          labelText: 'Password',
+          hintText: '••••••••',
+          prefixIcon: Icons.lock_outline,
           obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Password',
-            prefixIcon: Icon(Icons.lock_outline),
-          ),
+          controller: _passwordController,
           validator: (val) {
             if (val == null || val.isEmpty) {
               return 'Please enter a password';
@@ -436,15 +519,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
 
-        TextFormField(
-          controller: _confirmPasswordController,
+        TactileInput(
+          labelText: 'Confirm Password',
+          hintText: '••••••••',
+          prefixIcon: Icons.lock_reset_outlined,
           obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Confirm Password',
-            prefixIcon: Icon(Icons.lock_reset_outlined),
-          ),
+          controller: _confirmPasswordController,
           validator: (val) {
             if (val == null || val.isEmpty) {
               return 'Please confirm your password';
@@ -455,15 +537,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             return null;
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         
-        TextFormField(
+        TactileInput(
+          labelText: widget.isCompany ? 'Company Name' : 'College / School Name',
+          hintText: widget.isCompany ? 'Tech Corp' : 'State University',
+          prefixIcon: Icons.domain_outlined,
           controller: _organizationController,
-          decoration: InputDecoration(
-            labelText: widget.isCompany ? 'Company Name' : 'College / School Name',
-            prefixIcon: const Icon(Icons.domain_outlined),
-          ),
         ),
+        const SizedBox(height: 12),
       ],
     );
   }

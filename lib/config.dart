@@ -55,48 +55,82 @@ class AppConfig {
   static String adminDeleteUserUrl(int id) => '$baseUrl/api/admin/delete-user/$id/';
 
   // Aesthetics & Design Tokens
-  static const Color primaryColor = Color(0xFF4F46E5);
-  static const Color primaryLightColor = Color(0xFF7C3AED);
-  static const Color accentColor = Color(0xFFF59E0B);
-  static const Color dangerColor = Color(0xFFEF4444);
-  static const Color successColor = Color(0xFF10B981);
+  static const Color primaryColor = Color(0xFF4B53BB);
+  static const Color primaryLightColor = Color(0xFF8B93FF);
+  static const Color secondaryColor = Color(0xFF006A63);
+  static const Color secondaryLightColor = Color(0xFF6EF5E7);
+  static const Color tertiaryColor = Color(0xFF6351A2);
+  static const Color accentColor = Color(0xFF6351A2); // Maps to tertiary
+  static const Color dangerColor = Color(0xFFBA1A1A);
+  static const Color successColor = Color(0xFF006A63);
   
-  static const Color bgDark = Color(0xFF0F172A);
-  static const Color cardDark = Color(0xFF1E293B);
-  static const Color textLight = Color(0xFFF1F5F9);
-  static const Color textMuted = Color(0xFF94A3B8);
+  static const Color bgDark = Color(0xFF111422); // Elegant dark base
+  static const Color cardDark = Color(0x731B1E30); // Glassmorphic dark card
+  static const Color textLight = Color(0xFFF7F9FF);
+  static const Color textMuted = Color(0xFF767684);
 
-  static const Color bgLight = Color(0xFFF8FAFC);
-  static const Color cardLight = Colors.white;
-  static const Color textDark = Color(0xFF1E293B);
+  static const Color bgLight = Color(0xFFF0F2F8); // Ethereal cool-toned grey base canvas
+  static const Color cardLight = Color(0x66FFFFFF); // Glassmorphic light card (40% white)
+  static const Color textDark = Color(0xFF181C20);
   
+  static const Color outlineColor = Color(0xFF767684);
+  static const Color outlineVariantColor = Color(0xFFC6C5D5);
+
+  static const Color surfaceLowest = Color(0xFFFFFFFF);
+  static const Color surfaceLow = Color(0xFFF1F3F9);
+  static const Color surfaceDefault = Color(0xFFECEEF4);
+  static const Color surfaceContainer = Color(0xFFECEEF4); // Backwards compatibility for dialog surfaces
+  static const Color surfaceHigh = Color(0xFFE6E8EE);
+  static const Color surfaceHighest = Color(0xFFE0E2E8);
+
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [primaryColor, primaryLightColor],
+    colors: [primaryColor, Color(0xFF6351A2)], // Primary to Tertiary
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient accentGradient = LinearGradient(
-    colors: [Color(0xFFFBBF24), Color(0xFFF59E0B)],
+    colors: [secondaryColor, secondaryLightColor],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  static BoxDecoration glassmorphicBox({bool isDark = true, double radius = 16}) {
+  // Raised Neumorphic Shadow
+  static List<BoxShadow> neumorphicRaisedShadows({bool isDark = false}) {
+    return [
+      BoxShadow(
+        color: isDark ? const Color(0x33000000) : const Color(0xFFD1D9E6),
+        offset: const Offset(6, 6),
+        blurRadius: 12,
+        spreadRadius: 1,
+      ),
+      BoxShadow(
+        color: isDark ? const Color(0x1AFFFFFF) : const Color(0xFFFFFFFF),
+        offset: const Offset(-6, -6),
+        blurRadius: 12,
+        spreadRadius: 1,
+      ),
+    ];
+  }
+
+  // Recessed/Hollowed Neumorphic Inset approximation
+  static BoxDecoration neumorphicRecessedDecoration({bool isDark = false, double radius = 12}) {
     return BoxDecoration(
-      color: isDark ? const Color(0xDE1E293B) : const Color(0xE6FFFFFF),
+      color: isDark ? const Color(0xFF171926) : const Color(0xFFECEEF4),
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: isDark ? const Color(0x1AFFFFFF) : const Color(0x13000000),
-        width: 1,
+        color: isDark ? const Color(0xFF282B3E) : const Color(0xFFD1D9E6),
+        width: 1.5,
       ),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
-          blurRadius: 15,
-          offset: const Offset(0, 10),
-        ),
-      ],
+    );
+  }
+
+  static BoxDecoration glassmorphicBox({bool isDark = false, double radius = 32}) {
+    return BoxDecoration(
+      color: isDark ? const Color(0xFF1B1E30) : const Color(0xFFF0F2F8), // Matches base surfaces
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: neumorphicRaisedShadows(isDark: isDark), // Double-shadow raised neumorphic style
     );
   }
 }
+

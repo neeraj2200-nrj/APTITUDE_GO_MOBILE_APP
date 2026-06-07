@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/store_provider.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 import 'reward_wheel_screen.dart';
 
 class StoreScreen extends StatefulWidget {
@@ -33,11 +35,23 @@ class _StoreScreenState extends State<StoreScreen> {
         // Sync user profile coins/lives
         auth.fetchProfile();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Action successful for $name!')),
+          SnackBar(
+            backgroundColor: AppConfig.successColor,
+            content: Text(
+              'Action successful for $name!',
+              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(store.errorMessage ?? 'Action failed')),
+          SnackBar(
+            backgroundColor: AppConfig.dangerColor,
+            content: Text(
+              store.errorMessage ?? 'Action failed',
+              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
         );
       }
     }
@@ -50,45 +64,56 @@ class _StoreScreenState extends State<StoreScreen> {
     return Consumer<StoreProvider>(
       builder: (context, store, child) {
         if (store.isLoading && store.storeItems.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: CircularProgressIndicator(color: AppConfig.primaryColor));
         }
 
         return Scaffold(
+          backgroundColor: Colors.transparent,
           body: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Reward Wheel Banner
-                Container(
+                const SizedBox(height: 10),
+                // Reward Wheel Banner using frosted glass card
+                GlassCard(
+                  radius: 30,
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: AppConfig.primaryGradient,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
                   child: Row(
                     children: [
-                      const Text('🎡', style: TextStyle(fontSize: 36)),
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: AppConfig.primaryColor.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text('🎡', style: TextStyle(fontSize: 32)),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Monthly Spin Wheel',
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                color: Colors.white,
+                              style: GoogleFonts.plusJakartaSans(
+                                color: isDark ? AppConfig.textLight : AppConfig.textDark,
                                 fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               store.spinEligible
                                   ? 'Your monthly spin is ready! Win coins, lives or frames.'
-                                  : 'You have already spun this month. Next spin next month!',
-                              style: const TextStyle(color: Colors.white70, fontSize: 11),
+                                  : 'Spun this month. Next spin next month!',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: AppConfig.textMuted, 
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
@@ -106,46 +131,64 @@ class _StoreScreenState extends State<StoreScreen> {
                             });
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppConfig.accentColor,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            backgroundColor: AppConfig.primaryColor,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9999)),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           ),
-                          child: const Text('SPIN', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                          child: Text(
+                            'SPIN', 
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.bold, 
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
                         )
                     ],
                   ),
                 ),
                 
-                const SizedBox(height: 20),
-                const Text(
+                const SizedBox(height: 24),
+                Text(
                   'Store Items',
-                  style: TextStyle(fontFamily: 'Outfit', fontSize: 18, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 18, 
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 
                 Expanded(
                   child: store.storeItems.isEmpty
-                      ? const Center(child: Text('No store items available.', style: TextStyle(color: AppConfig.textMuted)))
+                      ? Center(
+                          child: Text(
+                            'No store items available.', 
+                            style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontWeight: FontWeight.bold),
+                          ),
+                        )
                       : GridView.builder(
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: 0.75,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                            childAspectRatio: 0.73,
                           ),
                           itemCount: store.storeItems.length,
+                          padding: const EdgeInsets.only(bottom: 80),
                           itemBuilder: (context, index) {
                             final item = store.storeItems[index];
                             final owned = item['owned'] ?? false;
                             final equipped = item['equipped'] ?? false;
                             final isRefill = item['item_type'] == 'LIFE_REFILL';
                             
-                            return Container(
-                              decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 14),
+                            return GlassCard(
+                              radius: 30,
                               padding: const EdgeInsets.all(12),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  // Image or Icon placeholder
                                   Expanded(
                                     child: Center(
                                       child: item['image_url'] != null
@@ -162,7 +205,11 @@ class _StoreScreenState extends State<StoreScreen> {
                                     item['name'] ?? '',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontWeight: FontWeight.bold, 
+                                      fontSize: 14,
+                                      color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                    ),
                                   ),
                                   const SizedBox(height: 4),
                                   // Cost / Status tag
@@ -170,44 +217,72 @@ class _StoreScreenState extends State<StoreScreen> {
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
                                       if (isRefill)
-                                        const Text('Refill', style: TextStyle(fontSize: 11, color: Colors.redAccent, fontWeight: FontWeight.bold))
+                                        Text(
+                                          'Refill', 
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 11, 
+                                            color: AppConfig.dangerColor, 
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        )
                                       else if (owned)
                                         Text(
                                           equipped ? 'Equipped' : 'Owned',
-                                          style: TextStyle(
+                                          style: GoogleFonts.plusJakartaSans(
                                             fontSize: 11, 
-                                            color: equipped ? Colors.green : AppConfig.primaryColor, 
-                                            fontWeight: FontWeight.bold
+                                            color: equipped ? AppConfig.secondaryColor : AppConfig.primaryColor, 
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         )
                                       else
                                         Text(
                                           '💰 ${item['cost']}',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppConfig.accentColor, fontSize: 12),
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontWeight: FontWeight.w800, 
+                                            color: AppConfig.secondaryColor, 
+                                            fontSize: 12,
+                                          ),
                                         ),
                                         
                                       Text(
                                         'LVL ${item['min_level_required']}',
-                                        style: const TextStyle(fontSize: 9, color: AppConfig.textMuted),
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 9, 
+                                          color: AppConfig.textMuted,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 8),
-                                  // Button
-                                  ElevatedButton(
-                                    onPressed: () => _processAction(item['id'], item['name'], item['item_type']),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: equipped
-                                          ? Colors.grey
-                                          : (owned ? AppConfig.primaryColor : AppConfig.primaryColor),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                  const SizedBox(height: 10),
+                                  // Action Button
+                                  Container(
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      gradient: equipped 
+                                          ? null 
+                                          : (owned ? AppConfig.accentGradient : AppConfig.primaryGradient),
+                                      color: equipped ? Colors.grey.withOpacity(0.3) : null,
+                                      borderRadius: BorderRadius.circular(9999),
                                     ),
-                                    child: Text(
-                                      isRefill
-                                          ? 'Refill'
-                                          : (owned ? (equipped ? 'Unequip' : 'Equip') : 'Buy'),
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(9999),
+                                        onTap: () => _processAction(item['id'], item['name'], item['item_type']),
+                                        child: Center(
+                                          child: Text(
+                                            isRefill
+                                                ? 'Refill'
+                                                : (owned ? (equipped ? 'Unequip' : 'Equip') : 'Buy'),
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12, 
+                                              fontWeight: FontWeight.bold, 
+                                              color: equipped ? (isDark ? Colors.white54 : Colors.black54) : Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   )
                                 ],

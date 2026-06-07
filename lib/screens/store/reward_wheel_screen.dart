@@ -1,9 +1,11 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/store_provider.dart';
-import '../../widgets/gradient_button.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 
 class RewardWheelScreen extends StatefulWidget {
   const RewardWheelScreen({Key? key}) : super(key: key);
@@ -18,13 +20,19 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
   String? _spinResultLabel;
   
   final List<Map<String, dynamic>> _segments = [
-    {'label': '+2 Life ❤️', 'color': Colors.redAccent},
-    {'label': '20 Coins 💰', 'color': Colors.amber},
-    {'label': '30 Coins 💰', 'color': Colors.orange},
-    {'label': '50 Coins 💰', 'color': Colors.teal},
-    {'label': 'Golden Frame 🖼️', 'color': Colors.purple},
-    {'label': '+1 Life ❤️', 'color': Colors.pink},
+    {'type': 'FRAME', 'value': 2, 'label': 'Frame', 'icon': '🖼️', 'color': const Color(0xFF6351A2)},
+    {'type': 'COINS', 'value': 50, 'label': '50 Coins', 'icon': '💰', 'color': const Color(0xFF006A63)},
+    {'type': 'COINS', 'value': 100, 'label': '100 Coins', 'icon': '🪙', 'color': const Color(0xFFFFB300)},
+    {'type': 'LIVES', 'value': 1, 'label': '+1 Life', 'icon': '❤️', 'color': const Color(0xFFD81B60)},
+    {'type': 'UNLIMITED_LIVES', 'value': 30, 'label': 'Unlimited', 'icon': '⚡', 'color': const Color(0xFF4B53BB)},
+    {'type': 'BADGE', 'value': 3, 'label': 'Badge', 'icon': '🏆', 'color': const Color(0xFFE65100)},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _segments.shuffle(Random());
+  }
 
   void _spin() async {
     if (_isSpinning) return;
@@ -38,17 +46,30 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
     final result = await store.processSpin();
 
     if (result != null) {
-      final int rewardIdx = result['reward_index'];
+      final rewardType = result['reward_type'];
+      final rewardValue = result['reward_value'];
       final String label = result['reward_label'];
+
+      // Look up target segment index in our shuffled segments list
+      final int targetIdx = _segments.indexWhere(
+        (seg) => seg['type'] == rewardType && seg['value'] == rewardValue,
+      );
+
+      if (targetIdx == -1) {
+        // Fallback safety
+        setState(() {
+          _isSpinning = false;
+        });
+        return;
+      }
 
       // Segment math:
       // The wheel is split into 6 segments, each 60 degrees (pi/3 radians)
-      // Segment indices go clockwise: 0 at top-right, etc.
       // To align with indicator at top, we calculate angle offsets.
-      // Each index aligns to: 360 - (rewardIdx * 60) degrees
+      // Each index aligns to: 360 - (targetIdx * 60) degrees
       // Let's spin multiple full turns (e.g. 5) plus the target offset.
       
-      final double targetDegrees = 5 * 360 + (360 - (rewardIdx * 60.0));
+      final double targetDegrees = 5 * 360 + (360 - (targetIdx * 60.0));
       final double targetRadians = targetDegrees * (pi / 180.0);
 
       setState(() {
@@ -62,6 +83,8 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
             _isSpinning = false;
             _spinResultLabel = label;
           });
+          // Reload user profile in AuthProvider to update coins/lives in header
+          Provider.of<AuthProvider>(context, listen: false).fetchProfile();
           _showRewardDialog(label);
         }
       });
@@ -71,38 +94,46 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
           _isSpinning = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(store.errorMessage ?? 'Spin processing failed.')),
+          SnackBar(
+            backgroundColor: AppConfig.dangerColor,
+            content: Text(
+              store.errorMessage ?? 'Spin processing failed.',
+              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
         );
       }
     }
   }
 
   void _showRewardDialog(String label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Center(
+        backgroundColor: isDark ? AppConfig.bgDark : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Center(
           child: Text(
             '🎉 Congratulations! 🎉',
-            style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
           ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'You won:',
-              style: TextStyle(fontSize: 14, color: AppConfig.textMuted),
+              style: GoogleFonts.plusJakartaSans(fontSize: 14, color: AppConfig.textMuted, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'Outfit',
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 24,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w800,
                 color: AppConfig.primaryColor,
               ),
             ),
@@ -115,7 +146,10 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
                 Navigator.pop(context); // Close dialog
                 Navigator.pop(context); // Return to store
               },
-              child: const Text('Claim Reward', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(
+                'Claim Reward', 
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
+              ),
             ),
           ),
         ],
@@ -127,88 +161,110 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Monthly Reward Wheel', style: TextStyle(fontFamily: 'Outfit')),
+    return EtherealBackground(
+      child: Scaffold(
         backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
+        appBar: AppBar(
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text(
+            'Weekly Reward Wheel', 
+            style: GoogleFonts.plusJakartaSans(
+              fontWeight: FontWeight.bold,
+              color: isDark ? AppConfig.textLight : AppConfig.textDark,
+            ),
+          ),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+        ),
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Spin and Win!',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Outfit', fontSize: 24, fontWeight: FontWeight.bold),
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 24, 
+                  fontWeight: FontWeight.w800,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Claim your monthly rewards directly credited to your account profile.',
+              Text(
+                'Claim your weekly rewards directly credited to your account profile.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppConfig.textMuted),
+                style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: 40),
               
-              // Animated Spin Wheel Widget
+              // Animated Spin Wheel Widget with neon glow
               Expanded(
                 child: Center(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Rotation Builder
-                      TweenAnimationBuilder<double>(
-                        tween: Tween<double>(begin: 0.0, end: _rotationAngle),
-                        duration: const Duration(milliseconds: 3500),
-                        curve: Curves.decelerate,
-                        builder: (context, angle, child) {
-                          return Transform.rotate(
-                            angle: angle,
-                            child: CustomPaint(
-                              size: const Size(280, 280),
-                              painter: WheelPainter(segments: _segments, isDark: isDark),
-                            ),
-                          );
-                        },
-                      ),
-                      
-                      // Center pin / spinner hub
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: isDark ? AppConfig.cardDark : Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.3),
-                              blurRadius: 8,
-                            ),
-                          ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppConfig.primaryColor.withOpacity(isDark ? 0.35 : 0.2),
+                          blurRadius: 40,
+                          spreadRadius: 8,
                         ),
-                        child: const Center(
-                          child: Text(
-                            '🎡',
-                            style: TextStyle(fontSize: 20),
+                      ],
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Rotation Builder
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(begin: 0.0, end: _rotationAngle),
+                          duration: const Duration(milliseconds: 3500),
+                          curve: Curves.decelerate,
+                          builder: (context, angle, child) {
+                            return Transform.rotate(
+                              angle: angle,
+                              child: CustomPaint(
+                                size: const Size(280, 280),
+                                painter: WheelPainter(segments: _segments, isDark: isDark),
+                              ),
+                            );
+                          },
+                        ),
+                        
+                        // Center pin / spinner hub
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1B1E30) : Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: AppConfig.neumorphicRaisedShadows(isDark: isDark),
+                          ),
+                          child: const Center(
+                            child: Text(
+                              '🎡',
+                              style: TextStyle(fontSize: 20),
+                            ),
                           ),
                         ),
-                      ),
-                      
-                      // Arrow indicator at the top pointing down
-                      Positioned(
-                        top: 2,
-                        child: Transform.rotate(
-                          angle: pi,
-                          child: const Icon(
-                            Icons.play_arrow,
-                            color: Colors.red,
-                            size: 32,
+                        
+                        // Arrow indicator at the top pointing down
+                        Positioned(
+                          top: 2,
+                          child: Transform.rotate(
+                            angle: pi,
+                            child: Icon(
+                              Icons.play_arrow_rounded,
+                              color: AppConfig.dangerColor,
+                              size: 36,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -219,12 +275,16 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
                 Text(
                   'Result: $_spinResultLabel',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppConfig.primaryColor),
+                  style: GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w800, 
+                    fontSize: 20, 
+                    color: AppConfig.secondaryColor,
+                  ),
                 ),
                 
               const SizedBox(height: 24),
               
-              GradientButton(
+              TactileButton(
                 text: _isSpinning ? 'Spinning...' : 'SPIN NOW!',
                 isLoading: _isSpinning,
                 onPressed: _spin,
@@ -265,22 +325,33 @@ class WheelPainter extends CustomPainter {
         paint,
       );
 
-      // Draw segment text labels
+      // Draw segment text labels (icon + label)
       final double textAngle = startAngle + sweepAngle / 2;
-      final double x = center.dx + (radius * 0.65) * cos(textAngle);
-      final double y = center.dy + (radius * 0.65) * sin(textAngle);
+      final double x = center.dx + (radius * 0.62) * cos(textAngle);
+      final double y = center.dy + (radius * 0.62) * sin(textAngle);
       
       final textSpan = TextSpan(
-        text: segments[i]['label'].split(' ')[0], // simple label word
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-        ),
+        children: [
+          TextSpan(
+            text: '${segments[i]['icon'] ?? ""}\n',
+            style: const TextStyle(
+              fontSize: 16,
+            ),
+          ),
+          TextSpan(
+            text: segments[i]['label'] ?? "",
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 8.5,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
       );
       
       final textPainter = TextPainter(
         text: textSpan,
+        textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
       )..layout();
       

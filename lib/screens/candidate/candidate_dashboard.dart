@@ -3,19 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/stats_pill.dart';
 import '../../widgets/aptix_floating_widget.dart';
-import '../../widgets/gradient_button.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 
 // Import sibling screens
 import 'arena_home_screen.dart';
-import 'practice_dashboard.dart';
-import 'practice_pdfs_screen.dart';
+import 'practice_materials_screen.dart';
 import '../store/store_screen.dart';
 import '../recruiter/inbox_screen.dart';
-import 'events_list_screen.dart';
 
 class CandidateDashboard extends StatefulWidget {
   const CandidateDashboard({Key? key}) : super(key: key);
@@ -30,7 +29,6 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
   @override
   void initState() {
     super.initState();
-    // Fetch profile and data on start
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<AuthProvider>(context, listen: false).fetchProfile();
     });
@@ -41,7 +39,7 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
     final List<Widget> children = [
       const CandidateProfileTab(),
       const ArenaHomeScreen(),
-      const PracticePdfsTab(),
+      const PracticeMaterialsTab(),
       const StoreScreen(),
       const InboxScreen(),
     ];
@@ -49,8 +47,16 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
       appBar: AppBar(
-        title: const Text('Aptitude GO', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.w900)),
+        title: Text(
+          'Aptitude GO',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w800,
+            color: AppConfig.primaryColor,
+            letterSpacing: -0.5,
+          ),
+        ),
         actions: [
           const StatsPill(),
           const SizedBox(width: 8),
@@ -58,36 +64,199 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
             onPressed: () {
               Provider.of<AuthProvider>(context, listen: false).logout();
             },
-            icon: const Icon(Icons.logout),
+            icon: Icon(Icons.logout, color: isDark ? AppConfig.textLight : AppConfig.textDark),
           ),
           const SizedBox(width: 8),
         ],
-        backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
+        backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: Stack(
         children: [
+          // Background Ethereal Paint
+          Positioned.fill(
+            child: CustomPaint(
+              painter: EtherealPainter(isDark: isDark),
+            ),
+          ),
           children[_currentIndex],
           const AptixFloatingWidget(),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: AppConfig.primaryColor,
-        unselectedItemColor: isDark ? Colors.grey[500] : Colors.grey[600],
-        backgroundColor: isDark ? AppConfig.cardDark : Colors.white,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-          BottomNavigationBarItem(icon: Icon(Icons.sports_esports_outlined), label: 'Arena'),
-          BottomNavigationBarItem(icon: Icon(Icons.picture_as_pdf_outlined), label: 'PDFs'),
-          BottomNavigationBarItem(icon: Icon(Icons.storefront_outlined), label: 'Store'),
-          BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: 'Chat'),
+      bottomNavigationBar: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: GlassCard(
+          radius: 9999, // Pill-shaped floating nav bar
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('profile'),
+                  isSelected: _currentIndex == 0,
+                  outlineIcon: Icons.person_outline,
+                  filledIcon: Icons.person,
+                  label: 'Profile',
+                  onTap: () => setState(() => _currentIndex = 0),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('arena'),
+                  isSelected: _currentIndex == 1,
+                  outlineIcon: Icons.sports_esports_outlined,
+                  filledIcon: Icons.sports_esports,
+                  label: 'Arena',
+                  onTap: () => setState(() => _currentIndex = 1),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('materials'),
+                  isSelected: _currentIndex == 2,
+                  outlineIcon: Icons.menu_book_outlined,
+                  filledIcon: Icons.menu_book,
+                  label: 'Materials',
+                  onTap: () => setState(() => _currentIndex = 2),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('store'),
+                  isSelected: _currentIndex == 3,
+                  outlineIcon: Icons.storefront_outlined,
+                  filledIcon: Icons.storefront,
+                  label: 'Store',
+                  onTap: () => setState(() => _currentIndex = 3),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('chat'),
+                  isSelected: _currentIndex == 4,
+                  outlineIcon: Icons.chat_bubble_outline,
+                  filledIcon: Icons.chat_bubble,
+                  label: 'Chat',
+                  onTap: () => setState(() => _currentIndex = 4),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AnimatedNavItem extends StatefulWidget {
+  final bool isSelected;
+  final IconData outlineIcon;
+  final IconData filledIcon;
+  final String label;
+  final VoidCallback onTap;
+
+  const AnimatedNavItem({
+    Key? key,
+    required this.isSelected,
+    required this.outlineIcon,
+    required this.filledIcon,
+    required this.label,
+    required this.onTap,
+  }) : super(key: key);
+
+  @override
+  State<AnimatedNavItem> createState() => _AnimatedNavItemState();
+}
+
+class _AnimatedNavItemState extends State<AnimatedNavItem> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 250),
+    );
+
+    _scaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.25).chain(CurveTween(curve: Curves.easeOut)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.25, end: 1.0).chain(CurveTween(curve: Curves.bounceOut)),
+        weight: 50,
+      ),
+    ]).animate(_controller);
+
+    if (widget.isSelected) {
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedNavItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isSelected && !oldWidget.isSelected) {
+      _controller.forward(from: 0.0);
+    } else if (!widget.isSelected && oldWidget.isSelected) {
+      _controller.value = 0.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ScaleTransition(
+            scale: _scaleAnimation,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 200),
+                  opacity: widget.isSelected ? 1.0 : 0.0,
+                  child: Container(
+                    width: 56,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppConfig.primaryColor.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    widget.isSelected ? widget.filledIcon : widget.outlineIcon,
+                    color: widget.isSelected ? AppConfig.primaryColor : Colors.grey[500],
+                    size: 24,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            widget.label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10,
+              fontWeight: widget.isSelected ? FontWeight.bold : FontWeight.w500,
+              color: widget.isSelected ? AppConfig.primaryColor : Colors.grey[500],
+            ),
+          ),
         ],
       ),
     );
@@ -105,6 +274,29 @@ class CandidateProfileTab extends StatefulWidget {
 
 class _CandidateProfileTabState extends State<CandidateProfileTab> {
   final _certTitleController = TextEditingController();
+  bool _animateChart = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Future.delayed(const Duration(milliseconds: 150), () {
+          if (mounted) {
+            setState(() {
+              _animateChart = true;
+            });
+          }
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _certTitleController.dispose();
+    super.dispose();
+  }
 
   void _uploadCertificate() async {
     FilePickerResult? result = await FilePicker.pickFiles(
@@ -126,17 +318,23 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Enter Certificate Title', style: TextStyle(fontFamily: 'Outfit')),
-        content: TextField(
+        backgroundColor: AppConfig.surfaceContainer,
+        title: Text(
+          'Enter Certificate Title',
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.textDark),
+        ),
+        content: TactileInput(
+          labelText: 'Certificate Title',
+          hintText: 'e.g. AWS Certified Practitioner',
           controller: _certTitleController,
-          decoration: const InputDecoration(
-            hintText: 'e.g. AWS Certified Practitioner',
-          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            onPressed: () {
+              Navigator.pop(context);
+              _certTitleController.clear();
+            },
+            child: Text('Cancel', style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted)),
           ),
           TextButton(
             onPressed: () async {
@@ -153,7 +351,10 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                 _certTitleController.clear();
               }
             },
-            child: const Text('Upload'),
+            child: Text(
+              'Upload',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
+            ),
           ),
         ],
       ),
@@ -168,47 +369,69 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
       onRefresh: () => Provider.of<AuthProvider>(context, listen: false).fetchProfile(),
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Consumer<AuthProvider>(
           builder: (context, auth, child) {
             final user = auth.currentUser;
             if (user == null) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40.0),
+                  child: CircularProgressIndicator(),
+                ),
+              );
             }
 
-            final frameEquipped = auth.inventory.any((item) => item['is_equipped'] == true && item['name'] == 'Golden Frame');
+            final frameEquipped = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 2);
+            final badgeEquipped = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 3);
             final progress = (user.exp % 100) / 100.0;
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Avatar + Level card
+                // Avatar + Level card (Glass Card)
                 Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: AppConfig.glassmorphicBox(isDark: isDark),
-                  child: Row(
-                    children: [
-                      // Avatar frame
-                      Container(
-                        padding: EdgeInsets.all(frameEquipped ? 4 : 0),
-                        decoration: frameEquipped
-                            ? const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: AppConfig.accentGradient,
-                              )
-                            : null,
-                        child: CircleAvatar(
-                          radius: 36,
-                          backgroundColor: AppConfig.primaryColor,
-                          backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
-                          child: user.avatarUrl == null
-                              ? Text(
-                                  user.username[0].toUpperCase(),
-                                  style: const TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.bold),
+                  decoration: badgeEquipped
+                      ? BoxDecoration(
+                          borderRadius: BorderRadius.circular(32),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF8A2BE2).withOpacity(0.35),
+                              blurRadius: 24,
+                              spreadRadius: 3,
+                            ),
+                          ],
+                        )
+                      : null,
+                  child: GlassCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Row(
+                      children: [
+                        // Avatar frame
+                        Container(
+                          padding: EdgeInsets.all(frameEquipped ? 4 : 0),
+                          decoration: frameEquipped
+                              ? const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: AppConfig.accentGradient,
                                 )
                               : null,
+                          child: CircleAvatar(
+                            radius: 36,
+                            backgroundColor: AppConfig.primaryColor,
+                            backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
+                            child: user.avatarUrl == null
+                                ? Text(
+                                    user.username[0].toUpperCase(),
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 28,
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
+                                : null,
+                          ),
                         ),
-                      ),
                       const SizedBox(width: 20),
                       // Info
                       Expanded(
@@ -217,32 +440,61 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                           children: [
                             Text(
                               user.username,
-                              style: const TextStyle(fontFamily: 'Outfit', fontSize: 22, fontWeight: FontWeight.bold),
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               user.interestedField.isNotEmpty ? user.interestedField : 'Dream Job: Not set',
-                              style: TextStyle(color: isDark ? AppConfig.textMuted : Colors.grey[700], fontSize: 13),
+                              style: GoogleFonts.plusJakartaSans(
+                                color: isDark ? AppConfig.textMuted : Colors.grey[700],
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                             const SizedBox(height: 12),
                             // XP Progress bar
                             Row(
                               children: [
-                                Text('LVL ${user.level}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                                Text(
+                                  'LVL ${user.level}',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11,
+                                    color: AppConfig.primaryColor,
+                                  ),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(10),
-                                    child: LinearProgressIndicator(
-                                      value: progress,
-                                      backgroundColor: isDark ? Colors.grey[800] : Colors.grey[300],
-                                      valueColor: const AlwaysStoppedAnimation<Color>(AppConfig.primaryColor),
-                                      minHeight: 8,
+                                    child: TweenAnimationBuilder<double>(
+                                      tween: Tween<double>(begin: 0.0, end: progress),
+                                      duration: const Duration(milliseconds: 1200),
+                                      curve: Curves.easeOutCubic,
+                                      builder: (context, value, child) {
+                                        return LinearProgressIndicator(
+                                          value: value,
+                                          backgroundColor: isDark ? Colors.white12 : Colors.grey[300],
+                                          valueColor: const AlwaysStoppedAnimation<Color>(AppConfig.primaryColor),
+                                          minHeight: 8,
+                                        );
+                                      },
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text('${user.exp % 100}/100 XP', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                Text(
+                                  '${user.exp % 100}/100 XP',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -251,20 +503,24 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                     ],
                   ),
                 ),
+                ),
                 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
                 
                 // Analytics / Recent Scores Graph
                 if (auth.chartScores.isNotEmpty) ...[
-                  const Text(
+                  Text(
                     'Practice History',
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 18, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  Container(
+                  GlassCard(
                     height: 200,
                     padding: const EdgeInsets.fromLTRB(10, 24, 24, 10),
-                    decoration: AppConfig.glassmorphicBox(isDark: isDark),
                     child: LineChart(
                       LineChartData(
                         gridData: const FlGridData(show: false),
@@ -281,8 +537,9 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                                     padding: const EdgeInsets.only(top: 8.0),
                                     child: Text(
                                       auth.chartDates[idx],
-                                      style: TextStyle(
+                                      style: GoogleFonts.plusJakartaSans(
                                         fontSize: 9,
+                                        fontWeight: FontWeight.w600,
                                         color: isDark ? AppConfig.textMuted : Colors.grey[600],
                                       ),
                                     ),
@@ -298,7 +555,7 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                           LineChartBarData(
                             spots: List.generate(
                               auth.chartScores.length,
-                              (i) => FlSpot(i.toDouble(), auth.chartScores[i].toDouble()),
+                              (i) => FlSpot(i.toDouble(), _animateChart ? auth.chartScores[i].toDouble() : 0.0),
                             ),
                             isCurved: true,
                             gradient: AppConfig.primaryGradient,
@@ -309,7 +566,7 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                               show: true,
                               gradient: LinearGradient(
                                 colors: [
-                                  AppConfig.primaryColor.withOpacity(0.2),
+                                  AppConfig.primaryColor.withOpacity(0.25),
                                   AppConfig.primaryLightColor.withOpacity(0.0),
                                 ],
                                 begin: Alignment.topCenter,
@@ -321,6 +578,8 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                         minY: 0,
                         maxY: 10,
                       ),
+                      duration: const Duration(milliseconds: 1000),
+                      curve: Curves.easeOutCubic,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -328,22 +587,30 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
 
                 // Category metrics
                 if (auth.categoryStats.isNotEmpty) ...[
-                  const Text(
+                  Text(
                     'Performance By Category',
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 18, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  ...auth.categoryStats.map((stat) => Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 12),
+                  ...auth.categoryStats.map((stat) => TactileCard(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    radius: 16,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
                             stat['category_name'] ?? 'General',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                            ),
                           ),
                         ),
                         Column(
@@ -351,11 +618,20 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                           children: [
                             Text(
                               'Score: ${stat['avg_score']}/10',
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.bold,
+                                color: AppConfig.primaryColor,
+                                fontSize: 14,
+                              ),
                             ),
+                            const SizedBox(height: 2),
                             Text(
                               'Attempts: ${stat['count']}',
-                              style: const TextStyle(fontSize: 11, color: AppConfig.textMuted),
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 11,
+                                color: AppConfig.textMuted,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ],
                         ),
@@ -369,50 +645,78 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'My Certificates',
-                      style: TextStyle(fontFamily: 'Outfit', fontSize: 18, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: _uploadCertificate,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add', style: TextStyle(fontWeight: FontWeight.bold)),
+                      icon: const Icon(Icons.add, size: 18, color: AppConfig.primaryColor),
+                      label: Text(
+                        'Add New',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.bold,
+                          color: AppConfig.primaryColor,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 
                 if (auth.certificates.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: AppConfig.glassmorphicBox(isDark: isDark),
-                    child: const Center(
+                  GlassCard(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(
                       child: Text(
                         'No certificates uploaded yet.',
-                        style: TextStyle(color: AppConfig.textMuted),
+                        style: GoogleFonts.plusJakartaSans(
+                          color: AppConfig.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   )
                 else
-                  ...auth.certificates.map((cert) => Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(12),
-                    decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 12),
+                  ...auth.certificates.map((cert) => TactileCard(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    radius: 16,
                     child: Row(
                       children: [
-                        const Icon(Icons.card_membership, color: AppConfig.primaryColor, size: 30),
-                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppConfig.primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.card_membership, color: AppConfig.primaryColor, size: 24),
+                        ),
+                        const SizedBox(width: 16),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 cert['title'] ?? '',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                ),
                               ),
+                              const SizedBox(height: 2),
                               Text(
                                 'Uploaded on ${cert['uploaded_at']}',
-                                style: const TextStyle(fontSize: 11, color: AppConfig.textMuted),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11,
+                                  color: AppConfig.textMuted,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ],
                           ),
@@ -432,7 +736,7 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                     ),
                   )).toList(),
                 
-                const SizedBox(height: 50),
+                const SizedBox(height: 80), // Safe spacing for floating bottom bar
               ],
             );
           },

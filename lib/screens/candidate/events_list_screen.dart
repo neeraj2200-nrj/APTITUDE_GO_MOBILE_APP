@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/events_provider.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 import 'event_detail_screen.dart';
 
 class EventsListScreen extends StatefulWidget {
@@ -24,101 +26,126 @@ class _EventsListScreenState extends State<EventsListScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return RefreshIndicator(
-      onRefresh: () => Provider.of<EventsProvider>(context, listen: false).fetchCandidateEvents(),
-      child: Consumer<EventsProvider>(
-        builder: (context, provider, child) {
-          if (provider.isLoading && provider.candidateEvents.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    return Scaffold(
+      backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
+      appBar: AppBar(
+        title: Text(
+          'Special Events',
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: IconThemeData(color: isDark ? AppConfig.textLight : AppConfig.textDark),
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: EtherealPainter(isDark: isDark),
+            ),
+          ),
+          RefreshIndicator(
+            onRefresh: () => Provider.of<EventsProvider>(context, listen: false).fetchCandidateEvents(),
+            child: Consumer<EventsProvider>(
+              builder: (context, provider, child) {
+                if (provider.isLoading && provider.candidateEvents.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-          return Scaffold(
-            appBar: AppBar(
-              title: const Text('Special Events', style: TextStyle(fontFamily: 'Outfit')),
-              backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
-              elevation: 0,
-            ),
-            body: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Recruitment Events',
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Participate in live hiring assessments hosted by companies directly.',
-                    style: TextStyle(color: AppConfig.textMuted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  Expanded(
-                    child: provider.candidateEvents.isEmpty
-                        ? const Center(child: Text('No events active at the moment.', style: TextStyle(color: AppConfig.textMuted)))
-                        : ListView.builder(
-                            itemCount: provider.candidateEvents.length,
-                            itemBuilder: (context, index) {
-                              final event = provider.candidateEvents[index];
-                              
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 12),
-                                decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 14),
-                                child: ListTile(
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                  title: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          event.title,
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                        ),
-                                      ),
-                                      _buildStatusBadge(event),
-                                    ],
-                                  ),
-                                  subtitle: Padding(
-                                    padding: const EdgeInsets.only(top: 8.0),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Category: ${event.category}',
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          'Duration: ${event.timeLimitSeconds ~/ 60} mins | Questions: ${event.totalQuestions}',
-                                          style: const TextStyle(fontSize: 11, color: AppConfig.textMuted),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          'Hosted by: ${event.recruiter}',
-                                          style: const TextStyle(fontSize: 11, color: AppConfig.textMuted),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => EventDetailScreen(event: event),
-                                      ),
-                                    );
-                                  },
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Recruitment Events',
+                        style: GoogleFonts.plusJakartaSans(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Participate in live hiring assessments hosted by companies directly.',
+                        style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 20),
+                      
+                      Expanded(
+                        child: provider.candidateEvents.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No events active at the moment.',
+                                  style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontWeight: FontWeight.bold),
                                 ),
-                              );
-                            },
-                          ),
+                              )
+                            : ListView.builder(
+                                itemCount: provider.candidateEvents.length,
+                                itemBuilder: (context, index) {
+                                  final event = provider.candidateEvents[index];
+                                  
+                                  return TactileCard(
+                                    margin: const EdgeInsets.only(bottom: 14),
+                                    padding: const EdgeInsets.all(4),
+                                    radius: 30,
+                                    child: ListTile(
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      title: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              event.title,
+                                              style: GoogleFonts.plusJakartaSans(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16,
+                                                color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          _buildStatusBadge(event),
+                                        ],
+                                      ),
+                                      subtitle: Padding(
+                                        padding: const EdgeInsets.only(top: 8.0),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Category: ${event.category}',
+                                              style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Duration: ${event.timeLimitSeconds ~/ 60} mins | Questions: ${event.totalQuestions}',
+                                              style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppConfig.textMuted, fontWeight: FontWeight.w500),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Hosted by: ${event.recruiter}',
+                                              style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppConfig.textMuted, fontWeight: FontWeight.w500),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      trailing: Icon(Icons.arrow_forward_ios, size: 14, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => EventDetailScreen(event: event),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -139,15 +166,15 @@ class _EventsListScreenState extends State<EventsListScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
+        color: color.withOpacity(0.15),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color, width: 1),
       ),
       child: Text(
         text,
-        style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold),
+        style: GoogleFonts.plusJakartaSans(color: color, fontSize: 9, fontWeight: FontWeight.bold),
       ),
     );
   }

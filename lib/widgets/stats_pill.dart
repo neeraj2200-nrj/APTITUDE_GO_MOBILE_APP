@@ -17,6 +17,17 @@ class StatsPill extends StatelessWidget {
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
 
+        final String? unlimitedUntilStr = user.unlimitedLivesUntil;
+        bool hasUnlimitedLives = false;
+        if (unlimitedUntilStr != null) {
+          try {
+            final DateTime expiry = DateTime.parse(unlimitedUntilStr);
+            if (expiry.isAfter(DateTime.now())) {
+              hasUnlimitedLives = true;
+            }
+          } catch (_) {}
+        }
+
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
@@ -39,7 +50,7 @@ class StatsPill extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '${user.lives}',
+                    hasUnlimitedLives ? '∞' : '${user.lives}',
                     style: const TextStyle(
                       fontFamily: 'Outfit',
                       fontSize: 14,

@@ -102,15 +102,49 @@ void main() {
       },
     );
 
-    // Return empty mapping when GoogleFonts checks AssetManifest.json
+    // Return mock assets mapping when GoogleFonts or AssetImage checks manifest
     binding.defaultBinaryMessenger.setMockMessageHandler(
       'flutter/assets',
       (ByteData? message) async {
         if (message == null) return null;
         final key = utf8.decode(message.buffer.asUint8List(message.offsetInBytes, message.lengthInBytes));
+        
+        final fontKeys = [
+          'packages/google_fonts/fonts/PlusJakartaSans-Regular.ttf',
+          'packages/google_fonts/fonts/PlusJakartaSans-Medium.ttf',
+          'packages/google_fonts/fonts/PlusJakartaSans-Bold.ttf',
+          'packages/google_fonts/fonts/PlusJakartaSans-SemiBold.ttf',
+          'packages/google_fonts/fonts/PlusJakartaSans-ExtraBold.ttf',
+          'packages/google_fonts/fonts/PlusJakartaSans-Light.ttf',
+        ];
+        
         if (key == 'AssetManifest.json') {
-          return ByteData.view(Uint8List.fromList(utf8.encode('{}')).buffer);
+          final manifest = {
+            for (final fk in fontKeys) fk: [fk],
+            'assets/images/aptix_logo.png': ['assets/images/aptix_logo.png'],
+          };
+          return ByteData.view(Uint8List.fromList(utf8.encode(json.encode(manifest))).buffer);
         }
+        if (key == 'AssetManifest.bin') {
+          final manifest = {
+            for (final fk in fontKeys) fk: [{'asset': fk}],
+            'assets/images/aptix_logo.png': [{'asset': 'assets/images/aptix_logo.png'}],
+          };
+          return const StandardMessageCodec().encodeMessage(manifest);
+        }
+        
+        if (key == 'assets/images/aptix_logo.png') {
+          return ByteData.view(Uint8List.fromList(MockHttpClientResponse._transparentImage).buffer);
+        }
+        
+        if (key.contains('PlusJakartaSans')) {
+          final file = File('build/unit_test_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf');
+          if (file.existsSync()) {
+            final bytes = file.readAsBytesSync();
+            return ByteData.view(bytes.buffer);
+          }
+        }
+        
         return null;
       },
     );
@@ -120,9 +154,13 @@ void main() {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const AptitudeGoApp());
 
+    // Settle the splash screen timer (100ms) and fade transition
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+
     // Verify that the app starts at the Auth Gate and displays the Login Screen
     // because the user is initially not authenticated.
-    expect(find.text('Aptitude GO'), findsOneWidget);
+    expect(find.text('Aptitude GO!'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
     expect(find.text('Username or Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);

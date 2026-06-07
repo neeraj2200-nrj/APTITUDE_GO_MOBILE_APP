@@ -3,10 +3,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/emailjs_service.dart';
-import '../../widgets/gradient_button.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 import '../../main.dart' show AuthGate;
 
 class OtpVerificationScreen extends StatefulWidget {
@@ -110,7 +111,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       _currentOtp = _generateOtp();
     });
 
-    print('Generated OTP for ${widget.email}: $_currentOtp');
+    print('Generated OTP for ${widget.email}: _currentOtp');
 
     try {
       final success = await _emailJsService.sendOtpEmail(
@@ -150,31 +151,34 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Row(
+        backgroundColor: AppConfig.surfaceContainer,
+        title: Row(
           children: [
-            Icon(Icons.bug_report, color: AppConfig.accentColor),
-            SizedBox(width: 8),
-            Text('Debug Mode OTP', style: TextStyle(fontFamily: 'Outfit')),
+            const Icon(Icons.bug_report, color: AppConfig.primaryLightColor),
+            const SizedBox(width: 8),
+            Text(
+              'Debug Mode OTP',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
+            ),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'EmailJS credentials are not configured or are invalid. In debug mode, your 6-digit verification code is:',
-              style: TextStyle(height: 1.4),
+              style: GoogleFonts.plusJakartaSans(height: 1.4),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Center(
               child: SelectableText(
                 _currentOtp,
-                style: const TextStyle(
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 36,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 4,
                   color: AppConfig.primaryColor,
-                  fontFamily: 'Outfit',
                 ),
               ),
             ),
@@ -191,11 +195,17 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               _focusNodes[5].requestFocus();
               _verifyOtp(); // Auto-verify
             },
-            child: const Text('Auto-fill & Verify'),
+            child: Text(
+              'Auto-fill & Verify',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.primaryColor),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(
+              'Close',
+              style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted),
+            ),
           ),
         ],
       ),
@@ -219,7 +229,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, style: const TextStyle(fontFamily: 'Outfit')),
+        content: Text(message, style: GoogleFonts.plusJakartaSans()),
         backgroundColor: isError ? AppConfig.dangerColor : AppConfig.successColor,
         duration: const Duration(seconds: 3),
       ),
@@ -228,7 +238,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   // Handle clipboard paste in OTP fields
   void _handlePaste(String pastedText) {
-    // Check if pasted text is exactly 6 digits
     final cleanDigits = pastedText.trim().replaceAll(RegExp(r'\D'), '');
     if (cleanDigits.length == 6) {
       for (int i = 0; i < 6; i++) {
@@ -240,7 +249,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   void _verifyOtp() async {
-    // Construct OTP string from the controllers
     String enteredOtp = _controllers.map((c) => c.text).join();
     
     if (enteredOtp.length < 6) {
@@ -258,7 +266,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       return;
     }
 
-    // OTP is correct! Now execute the registration in Hive
     setState(() {
       _isVerifying = true;
     });
@@ -300,81 +307,78 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    // Format timers
     String expirationText = '${(_expireSecondsRemaining ~/ 60).toString().padLeft(2, '0')}:${(_expireSecondsRemaining % 60).toString().padLeft(2, '0')}';
     
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: NetworkImage(
-              isDark
-                  ? 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&q=80&w=1200'
-                  : 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
-            ),
-            fit: BoxFit.cover,
-            opacity: isDark ? 0.12 : 0.08,
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                padding: const EdgeInsets.all(32.0),
-                decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 24),
+    return EtherealBackground(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: Icon(Icons.arrow_back, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              
+              // Verify OTP Container
+              GlassCard(
+                padding: const EdgeInsets.all(28.0),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Header Icon
+                    // Header Icon inside glowing ring
                     Center(
                       child: Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: AppConfig.primaryColor.withOpacity(0.1),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.mark_email_read_outlined,
-                          size: 48,
+                          size: 40,
                           color: AppConfig.primaryColor,
                         ),
                       ),
                     ),
                     const SizedBox(height: 24),
 
-                    // Titles
-                    const Text(
-                      'Verify Your Email',
+                    Text(
+                      'Verify OTP',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Outfit',
+                      style: GoogleFonts.plusJakartaSans(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
+                        color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                        letterSpacing: -0.5,
                       ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'We sent a 6-digit verification code to:\n${widget.email}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppConfig.textMuted,
+                      style: GoogleFonts.plusJakartaSans(
+                        color: isDark ? Colors.white60 : Colors.black54,
+                        fontSize: 14,
                         height: 1.4,
                       ),
                     ),
                     const SizedBox(height: 32),
 
-                    // OTP Boxes row
+                    // OTP Digit Boxes
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: List.generate(6, (index) => _buildOtpBox(index, isDark)),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                    // Expiration countdown
+                    // Timer Display
                     Center(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -382,16 +386,17 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           Icon(
                             Icons.timer_outlined,
                             size: 16,
-                            color: _expireSecondsRemaining < 60 ? AppConfig.dangerColor : AppConfig.textMuted,
+                            color: _expireSecondsRemaining < 60 ? AppConfig.dangerColor : AppConfig.primaryColor,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             _expireSecondsRemaining > 0
                                 ? 'Code expires in $expirationText'
                                 : 'Code expired',
-                            style: TextStyle(
-                              color: _expireSecondsRemaining < 60 ? AppConfig.dangerColor : AppConfig.textMuted,
-                              fontWeight: FontWeight.w500,
+                            style: GoogleFonts.plusJakartaSans(
+                              color: _expireSecondsRemaining < 60 ? AppConfig.dangerColor : AppConfig.textDark,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
                             ),
                           ),
                         ],
@@ -399,25 +404,28 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ),
                     const SizedBox(height: 32),
 
-                    // Verify Button
-                    GradientButton(
+                    // Submit
+                    TactileButton(
                       text: 'Verify & Register',
                       isLoading: _isVerifying || _isSendingEmail,
                       onPressed: _verifyOtp,
+                      icon: Icons.check,
                     ),
                     const SizedBox(height: 24),
 
-                    // Resend and cancel actions
+                    // Footer actions
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         TextButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                          },
-                          child: const Text(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(
                             'Change Email',
-                            style: TextStyle(color: AppConfig.textMuted),
+                            style: GoogleFonts.plusJakartaSans(
+                              color: AppConfig.textMuted,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                         TextButton(
@@ -426,11 +434,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             _resendCooldownSeconds > 0
                                 ? 'Resend in ${_resendCooldownSeconds}s'
                                 : 'Resend Code',
-                            style: TextStyle(
+                            style: GoogleFonts.plusJakartaSans(
                               color: _resendCooldownSeconds > 0
                                   ? AppConfig.textMuted
                                   : AppConfig.primaryColor,
                               fontWeight: FontWeight.bold,
+                              fontSize: 13,
                             ),
                           ),
                         ),
@@ -439,7 +448,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   ],
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -448,15 +457,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   Widget _buildOtpBox(int index, bool isDark) {
     return Container(
-      width: 44,
-      height: 54,
+      width: 42,
+      height: 52,
       decoration: BoxDecoration(
-        color: isDark ? Colors.black26 : Colors.white54,
+        color: isDark ? const Color(0xFF171926) : const Color(0xFFECEEF4),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _focusNodes[index].hasFocus
               ? AppConfig.primaryColor
-              : Colors.grey.withOpacity(0.3),
+              : (isDark ? const Color(0xFF282B3E) : const Color(0xFFD1D9E6)),
           width: 2,
         ),
       ),
@@ -467,10 +476,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
           maxLength: 1,
-          style: const TextStyle(
-            fontSize: 22,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 20,
             fontWeight: FontWeight.bold,
-            fontFamily: 'Outfit',
+            color: isDark ? AppConfig.textLight : AppConfig.textDark,
           ),
           decoration: const InputDecoration(
             counterText: '',
@@ -481,7 +490,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             FilteringTextInputFormatter.digitsOnly,
           ],
           onChanged: (value) {
-            // Handle paste if a multi-digit number is inputted
             if (value.length > 1) {
               _handlePaste(value);
               return;
@@ -492,10 +500,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 _focusNodes[index + 1].requestFocus();
               } else {
                 _focusNodes[index].unfocus();
-                _verifyOtp(); // Auto-verify on last box filled
+                _verifyOtp();
               }
             } else {
-              // Deletion
               if (index > 0) {
                 _focusNodes[index - 1].requestFocus();
               }
@@ -516,82 +523,68 @@ class VerificationSuccessScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: NetworkImage(
-              isDark
-                  ? 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&q=80&w=1200'
-                  : 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
-            ),
-            fit: BoxFit.cover,
-            opacity: isDark ? 0.12 : 0.08,
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Container(
-                padding: const EdgeInsets.all(32.0),
-                decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Icon
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: AppConfig.successColor.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.check_circle_outline,
-                          size: 72,
-                          color: AppConfig.successColor,
-                        ),
-                      ),
+    return EtherealBackground(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 36.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Glowing Check Icon
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppConfig.successColor.withOpacity(0.1),
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(height: 32),
-
-                    // Success Texts
-                    const Text(
-                      'Email Verified!',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Outfit',
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: const Icon(
+                      Icons.check_circle_outline,
+                      size: 64,
+                      color: AppConfig.successColor,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Your registration has been completed successfully. You can now log in and access your candidate or recruiter portal.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppConfig.textMuted,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-
-                    // Proceed Button
-                    GradientButton(
-                      text: 'Go to Sign In',
-                      onPressed: () {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(builder: (context) => const AuthGate()),
-                          (route) => false,
-                        );
-                      },
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 28),
+
+                Text(
+                  'Email Verified!',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Your registration has been completed successfully. You can now sign in and access your personalized portal.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: isDark ? Colors.white60 : Colors.black54,
+                    height: 1.5,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 36),
+
+                // Button
+                TactileButton(
+                  text: 'Go to Sign In',
+                  onPressed: () {
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (context) => const AuthGate()),
+                      (route) => false,
+                    );
+                  },
+                  icon: Icons.login,
+                ),
+              ],
             ),
           ),
         ),

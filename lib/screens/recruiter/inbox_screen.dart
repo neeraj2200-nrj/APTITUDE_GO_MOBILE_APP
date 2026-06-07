@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/chat_provider.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 import 'chat_detail_screen.dart';
 
 class InboxScreen extends StatefulWidget {
@@ -29,26 +31,42 @@ class _InboxScreenState extends State<InboxScreen> {
       child: Consumer<ChatProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading && provider.conversations.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CircularProgressIndicator(color: AppConfig.primaryColor));
           }
 
           return Scaffold(
+            backgroundColor: Colors.transparent,
             body: Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
+                  const SizedBox(height: 10),
+                  Text(
                     'Direct Messages',
-                    style: TextStyle(fontFamily: 'Outfit', fontSize: 18, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                      letterSpacing: -0.5,
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   
                   Expanded(
                     child: provider.conversations.isEmpty
-                        ? const Center(child: Text('No active conversations yet.', style: TextStyle(color: AppConfig.textMuted)))
+                        ? Center(
+                            child: Text(
+                              'No active conversations yet.',
+                              style: GoogleFonts.plusJakartaSans(
+                                color: AppConfig.textMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          )
                         : ListView.builder(
                             itemCount: provider.conversations.length,
+                            padding: const EdgeInsets.only(bottom: 80),
                             itemBuilder: (context, index) {
                               final conv = provider.conversations[index];
                               final otherUser = conv['other_user'] ?? {};
@@ -56,16 +74,24 @@ class _InboxScreenState extends State<InboxScreen> {
                               
                               final hasUnread = lastMsg['is_read'] == false && lastMsg['sender'] != otherUser['username'];
 
-                              return Container(
+                              return GlassCard(
                                 margin: const EdgeInsets.only(bottom: 12),
-                                decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 14),
+                                padding: const EdgeInsets.all(4),
+                                radius: 30,
                                 child: ListTile(
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                   leading: CircleAvatar(
-                                    backgroundColor: AppConfig.primaryColor,
+                                    backgroundColor: AppConfig.primaryColor.withOpacity(0.1),
                                     backgroundImage: otherUser['avatar_url'] != null ? NetworkImage(otherUser['avatar_url']) : null,
                                     child: otherUser['avatar_url'] == null
-                                        ? Text(otherUser['username']?[0]?.toUpperCase() ?? 'U', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))
+                                        ? Text(
+                                            otherUser['username']?[0]?.toUpperCase() ?? 'U',
+                                            style: GoogleFonts.plusJakartaSans(
+                                              color: AppConfig.primaryColor,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 16,
+                                            ),
+                                          )
                                         : null,
                                   ),
                                   title: Row(
@@ -73,19 +99,25 @@ class _InboxScreenState extends State<InboxScreen> {
                                     children: [
                                       Text(
                                         otherUser['username'] ?? '',
-                                        style: TextStyle(
-                                          fontWeight: hasUnread ? FontWeight.bold : FontWeight.normal,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontWeight: hasUnread ? FontWeight.w800 : FontWeight.bold,
+                                          color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                          fontSize: 15,
                                         ),
                                       ),
                                       if (lastMsg['timestamp'] != null)
                                         Text(
                                           lastMsg['timestamp'],
-                                          style: const TextStyle(fontSize: 10, color: AppConfig.textMuted),
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 10,
+                                            color: AppConfig.textMuted,
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                         ),
                                     ],
                                   ),
                                   subtitle: Padding(
-                                    padding: const EdgeInsets.only(top: 4.0),
+                                    padding: const EdgeInsets.only(top: 6.0),
                                     child: Row(
                                       children: [
                                         Expanded(
@@ -93,17 +125,17 @@ class _InboxScreenState extends State<InboxScreen> {
                                             lastMsg['content'] ?? 'Start chatting!',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
+                                            style: GoogleFonts.plusJakartaSans(
                                               fontSize: 12,
                                               color: hasUnread ? AppConfig.primaryColor : AppConfig.textMuted,
-                                              fontWeight: hasUnread ? FontWeight.bold : FontWeight.normal,
+                                              fontWeight: hasUnread ? FontWeight.bold : FontWeight.w500,
                                             ),
                                           ),
                                         ),
                                         if (hasUnread)
                                           Container(
-                                            width: 10,
-                                            height: 10,
+                                            width: 8,
+                                            height: 8,
                                             decoration: const BoxDecoration(
                                               color: AppConfig.primaryColor,
                                               shape: BoxShape.circle,

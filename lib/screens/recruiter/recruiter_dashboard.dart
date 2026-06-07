@@ -1,9 +1,12 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/events_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 
 // Import recruiter sibling screens
 import 'recruiter_events_screen.dart';
@@ -39,36 +42,88 @@ class _RecruiterDashboardState extends State<RecruiterDashboard> {
     ];
 
     return Scaffold(
+      backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
       appBar: AppBar(
-        title: const Text('Recruiter Portal', style: TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold)),
+        title: Text(
+          'Recruiter Portal',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w800,
+            color: AppConfig.primaryColor,
+            letterSpacing: -0.5,
+          ),
+        ),
         actions: [
           IconButton(
             onPressed: () {
               Provider.of<AuthProvider>(context, listen: false).logout();
             },
-            icon: const Icon(Icons.logout),
+            icon: Icon(Icons.logout, color: isDark ? AppConfig.textLight : AppConfig.textDark),
           ),
           const SizedBox(width: 8),
         ],
-        backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
+        backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: children[_currentIndex],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: AppConfig.primaryColor,
-        unselectedItemColor: isDark ? Colors.grey[500] : Colors.grey[600],
-        backgroundColor: isDark ? AppConfig.cardDark : Colors.white,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.people_outline), label: 'Candidates'),
-          BottomNavigationBarItem(icon: Icon(Icons.event_note_outlined), label: 'Hiring Events'),
-          BottomNavigationBarItem(icon: Icon(Icons.mail_outline), label: 'Inbox'),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: EtherealPainter(isDark: isDark),
+            ),
+          ),
+          children[_currentIndex],
+        ],
+      ),
+      bottomNavigationBar: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: GlassCard(
+          radius: 9999, // Pill-shaped floating nav bar
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildNavItem(0, Icons.people_outline, Icons.people, 'Candidates'),
+              _buildNavItem(1, Icons.event_note_outlined, Icons.event_note, 'Events'),
+              _buildNavItem(2, Icons.mail_outline, Icons.mail, 'Inbox'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(int index, IconData outlineIcon, IconData filledIcon, String label) {
+    final isSelected = _currentIndex == index;
+    return GestureDetector(
+      onTap: () => setState(() => _currentIndex = index),
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(6),
+            decoration: isSelected
+                ? BoxDecoration(
+                    color: AppConfig.primaryColor.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  )
+                : null,
+            child: Icon(
+              isSelected ? filledIcon : outlineIcon,
+              color: isSelected ? AppConfig.primaryColor : Colors.grey[500],
+              size: 24,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              color: isSelected ? AppConfig.primaryColor : Colors.grey[500],
+            ),
+          ),
         ],
       ),
     );
@@ -89,37 +144,61 @@ class _RecruiterCandidatesTabState extends State<RecruiterCandidatesTab> {
   String _searchQuery = '';
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return RefreshIndicator(
       onRefresh: () => Provider.of<EventsProvider>(context, listen: false).fetchTalentCandidates(),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Search Bar
-            TextField(
-              controller: _searchController,
-              onChanged: (val) {
-                setState(() {
-                  _searchQuery = val.toLowerCase();
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Search by username or interest field...',
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                filled: true,
-                fillColor: isDark ? AppConfig.cardDark : Colors.grey[100],
+            // Search Bar (Hollowed Recessed Style)
+            Container(
+              decoration: AppConfig.neumorphicRecessedDecoration(isDark: isDark, radius: 9999),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (val) {
+                  setState(() {
+                    _searchQuery = val.toLowerCase();
+                  });
+                },
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                ),
+                decoration: InputDecoration(
+                  hintText: 'Search by username or interest field...',
+                  hintStyle: GoogleFonts.plusJakartaSans(
+                    color: isDark ? Colors.white30 : Colors.black38,
+                  ),
+                  prefixIcon: const Icon(Icons.search, color: AppConfig.primaryColor),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9999),
+                    borderSide: const BorderSide(color: AppConfig.primaryColor, width: 1.5),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                ),
               ),
             ),
             
-            const SizedBox(height: 16),
-            const Text(
+            const SizedBox(height: 20),
+            Text(
               'Top Talent Pipeline',
-              style: TextStyle(fontFamily: 'Outfit', fontSize: 18, fontWeight: FontWeight.bold),
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: isDark ? AppConfig.textLight : AppConfig.textDark,
+              ),
             ),
             const SizedBox(height: 12),
             
@@ -130,7 +209,6 @@ class _RecruiterCandidatesTabState extends State<RecruiterCandidatesTab> {
                     return const Center(child: CircularProgressIndicator());
                   }
 
-                  // Filter list
                   final list = provider.candidatesList.where((cand) {
                     final username = cand.username.toLowerCase();
                     final field = cand.interestedField.toLowerCase();
@@ -138,49 +216,61 @@ class _RecruiterCandidatesTabState extends State<RecruiterCandidatesTab> {
                   }).toList();
 
                   if (list.isEmpty) {
-                    return const Center(
-                      child: Text('No candidates matching criteria.', style: TextStyle(color: AppConfig.textMuted)),
+                    return Center(
+                      child: Text(
+                        'No candidates matching criteria.', 
+                        style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontWeight: FontWeight.bold),
+                      ),
                     );
                   }
 
                   return ListView.builder(
                     itemCount: list.length,
+                    padding: const EdgeInsets.only(bottom: 80),
                     itemBuilder: (context, index) {
                       final cand = list[index];
                       
-                      return Container(
+                      return TactileCard(
                         margin: const EdgeInsets.only(bottom: 12),
-                        decoration: AppConfig.glassmorphicBox(isDark: isDark, radius: 14),
+                        padding: const EdgeInsets.all(4),
+                        radius: 30,
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           leading: CircleAvatar(
                             backgroundColor: AppConfig.primaryColor,
                             backgroundImage: cand.avatarUrl != null ? NetworkImage(cand.avatarUrl!) : null,
                             child: cand.avatarUrl == null
-                                ? Text(cand.username[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))
+                                ? Text(
+                                    cand.username[0].toUpperCase(), 
+                                    style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold),
+                                  )
                                 : null,
                           ),
                           title: Text(
                             cand.username,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                            ),
                           ),
                           subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 4.0),
+                            padding: const EdgeInsets.only(top: 6.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   cand.interestedField.isNotEmpty ? cand.interestedField : 'General',
-                                  style: const TextStyle(fontSize: 12, color: AppConfig.primaryColor, fontWeight: FontWeight.bold),
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppConfig.primaryColor, fontWeight: FontWeight.bold),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
                                   'Level ${cand.level} (XP: ${cand.exp})',
-                                  style: const TextStyle(fontSize: 11, color: AppConfig.textMuted),
+                                  style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppConfig.textMuted, fontWeight: FontWeight.w500),
                                 ),
                               ],
                             ),
                           ),
-                          trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                          trailing: Icon(Icons.arrow_forward_ios, size: 14, color: isDark ? AppConfig.textLight : AppConfig.textDark),
                           onTap: () => _showCandidateDetails(cand),
                         ),
                       );
@@ -202,92 +292,119 @@ class _RecruiterCandidatesTabState extends State<RecruiterCandidatesTab> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: isDark ? AppConfig.bgDark : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: Colors.grey[700], borderRadius: BorderRadius.circular(2)),
+      builder: (context) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xDE1A1D2B) : const Color(0xEEFFFFFF),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              border: Border.all(
+                color: isDark ? const Color(0x1BFFFFFF) : const Color(0x33FFFFFF),
+                width: 1,
               ),
             ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundColor: AppConfig.primaryColor,
-                  backgroundImage: cand.avatarUrl != null ? NetworkImage(cand.avatarUrl!) : null,
-                  child: cand.avatarUrl == null
-                      ? Text(cand.username[0].toUpperCase(), style: const TextStyle(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold))
-                      : null,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: Colors.grey[700], borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
                     children: [
-                      Text(cand.username, style: const TextStyle(fontFamily: 'Outfit', fontSize: 20, fontWeight: FontWeight.bold)),
-                      Text(cand.email, style: const TextStyle(color: AppConfig.textMuted, fontSize: 13)),
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: AppConfig.primaryColor,
+                        backgroundImage: cand.avatarUrl != null ? NetworkImage(cand.avatarUrl!) : null,
+                        child: cand.avatarUrl == null
+                            ? Text(
+                                cand.username[0].toUpperCase(), 
+                                style: GoogleFonts.plusJakartaSans(fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              cand.username, 
+                              style: GoogleFonts.plusJakartaSans(fontSize: 20, fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+                            ),
+                            Text(
+                              cand.email, 
+                              style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                      )
                     ],
                   ),
-                )
-              ],
-            ),
-            const SizedBox(height: 24),
-            const Divider(),
-            const SizedBox(height: 16),
-            _buildDetailRow('Field of Interest', cand.interestedField.isNotEmpty ? cand.interestedField : 'Not set'),
-            const SizedBox(height: 10),
-            _buildDetailRow('Status', cand.currentStatus.isNotEmpty ? cand.currentStatus : 'Not set'),
-            const SizedBox(height: 10),
-            _buildDetailRow('Institution / Org', cand.organization.isNotEmpty ? cand.organization : 'Not set'),
-            const SizedBox(height: 10),
-            _buildDetailRow('Aptitude Level', 'Level ${cand.level} (${cand.exp} XP)'),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              onPressed: () async {
-                Navigator.pop(context); // Close bottom sheet
-                final chatProvider = Provider.of<ChatProvider>(context, listen: false);
-                final convId = await chatProvider.startChat(cand.username);
-                if (mounted && convId != null) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatDetailScreen(conversationId: convId, otherUsername: cand.username),
-                    ),
-                  );
-                }
-              },
-              icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
-              label: const Text('Start Message Thread', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppConfig.primaryColor,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  const SizedBox(height: 24),
+                  const Divider(color: Colors.white24),
+                  const SizedBox(height: 16),
+                  _buildDetailRow('Field of Interest', cand.interestedField.isNotEmpty ? cand.interestedField : 'Not set', isDark),
+                  const SizedBox(height: 12),
+                  _buildDetailRow('Status', cand.currentStatus.isNotEmpty ? cand.currentStatus : 'Not set', isDark),
+                  const SizedBox(height: 12),
+                  _buildDetailRow('Institution / Org', cand.organization.isNotEmpty ? cand.organization : 'Not set', isDark),
+                  const SizedBox(height: 12),
+                  _buildDetailRow('Aptitude Level', 'Level ${cand.level} (${cand.exp} XP)', isDark),
+                  const SizedBox(height: 32),
+                  TactileButton(
+                    text: 'Start Message Thread',
+                    onPressed: () async {
+                      Navigator.pop(context); // Close bottom sheet
+                      final chatProvider = Provider.of<ChatProvider>(context, listen: false);
+                      final convId = await chatProvider.startChat(cand.username);
+                      if (mounted && convId != null) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ChatDetailScreen(conversationId: convId, otherUsername: cand.username),
+                          ),
+                        );
+                      }
+                    },
+                    icon: Icons.chat_bubble_outline,
+                  ),
+                  const SizedBox(height: 10),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildDetailRow(String title, String val) {
+  Widget _buildDetailRow(String title, String val, bool isDark) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: const TextStyle(color: AppConfig.textMuted, fontSize: 13)),
-        Text(val, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        Text(
+          title, 
+          style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
+        ),
+        Text(
+          val, 
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.bold, 
+            fontSize: 13,
+            color: isDark ? AppConfig.textLight : AppConfig.textDark,
+          ),
+        ),
       ],
     );
   }

@@ -210,8 +210,9 @@ class StoreProvider extends ChangeNotifier {
       } else {
         final DateTime lastSpin = DateTime.parse(lastSpinDateStr);
         final DateTime now = DateTime.now();
-        // Eligible if last spin was in a previous month/year
-        _spinEligible = lastSpin.year < now.year || lastSpin.month < now.month;
+        // Eligible if last spin was at least 7 days ago
+        final difference = now.difference(lastSpin).inDays;
+        _spinEligible = difference >= 7;
       }
       notifyListeners();
     } catch (e) {
@@ -238,7 +239,7 @@ class StoreProvider extends ChangeNotifier {
       // Check double spin
       await checkSpinEligibility();
       if (!_spinEligible) {
-        _errorMessage = 'You have already used your monthly spin!';
+        _errorMessage = 'You have already used your weekly spin!';
         _isLoading = false;
         notifyListeners();
         return null;
@@ -250,12 +251,12 @@ class StoreProvider extends ChangeNotifier {
       final Map<String, dynamic> updatedUser = Map<String, dynamic>.from(userRecord);
 
       final rewards = [
-        {'type': 'LIVES', 'value': 2, 'label': '+2 Lives ❤️'},
-        {'type': 'COINS', 'value': 20, 'label': '20 Coins 💰'},
-        {'type': 'COINS', 'value': 30, 'label': '30 Coins 💰'},
+        {'type': 'FRAME', 'value': 2, 'label': 'Golden Frame 🖼️'},
         {'type': 'COINS', 'value': 50, 'label': '50 Coins 💰'},
-        {'type': 'FRAME', 'value': 2, 'label': 'Golden Frame 🖼'},
+        {'type': 'COINS', 'value': 100, 'label': '100 Coins 💰'},
         {'type': 'LIVES', 'value': 1, 'label': '+1 Life ❤️'},
+        {'type': 'UNLIMITED_LIVES', 'value': 30, 'label': 'Unlimited Life 30m ⚡'},
+        {'type': 'BADGE', 'value': 3, 'label': 'Neon Badge 🏆'},
       ];
 
       final int rewardIndex = Random().nextInt(rewards.length);
@@ -273,28 +274,47 @@ class StoreProvider extends ChangeNotifier {
       } else if (rewardType == 'LIVES') {
         currentLives = min(5, currentLives + rewardValue);
         updatedUser['lives'] = currentLives;
-      } else if (rewardType == 'FRAME') {
-        // Award the Golden Profile Frame (itemId = 2) for free
+      } else if (rewardType == 'UNLIMITED_LIVES') {
+        updatedUser['unlimited_lives_until'] = DateTime.now().add(Duration(minutes: rewardValue)).toIso8601String();
+      } else if (rewardType == 'FRAME' || rewardType == 'BADGE') {
         final userItemsBox = _db.userItemsBox;
-        bool alreadyHasFrame = false;
+        final int itemId = rewardValue; // 2 for FRAME, 3 for BADGE
         
+        // Unequip all items of the same type first
+        for (var key in userItemsBox.keys) {
+          final Map<dynamic, dynamic>? record = userItemsBox.get(key);
+          if (record != null && record['username'] == currentUsername && record['item_type'] == rewardType) {
+            final Map<String, dynamic> updatedRec = Map<String, dynamic>.from(record);
+            updatedRec['is_equipped'] = false;
+            await userItemsBox.put(key, updatedRec);
+          }
+        }
+
+        dynamic existingKey;
         for (var key in userItemsBox.keys) {
           final Map<dynamic, dynamic>? rec = userItemsBox.get(key);
-          if (rec != null && rec['username'] == currentUsername && rec['item_id'] == 2) {
-            alreadyHasFrame = true;
+          if (rec != null && rec['username'] == currentUsername && rec['item_id'] == itemId) {
+            existingKey = key;
             break;
           }
         }
 
-        if (!alreadyHasFrame) {
+        if (existingKey != null) {
+          final Map<dynamic, dynamic>? rec = userItemsBox.get(existingKey);
+          if (rec != null) {
+            final Map<String, dynamic> updatedRec = Map<String, dynamic>.from(rec);
+            updatedRec['is_equipped'] = true;
+            await userItemsBox.put(existingKey, updatedRec);
+          }
+        } else {
           final int inventoryId = DateTime.now().millisecondsSinceEpoch;
           await userItemsBox.put(inventoryId.toString(), {
             'id': inventoryId,
             'username': currentUsername,
-            'item_id': 2,
-            'item_type': 'FRAME',
+            'item_id': itemId,
+            'item_type': rewardType,
             'type': 'STORE_ITEM',
-            'is_equipped': false,
+            'is_equipped': true,
           });
         }
       }
@@ -307,12 +327,17 @@ class StoreProvider extends ChangeNotifier {
       final String lastSpinKey = 'last_spin_$currentUsername';
       await spinStatusBox.put(lastSpinKey, DateTime.now().toIso8601String());
 
+      // Pre-fetch store to sync the local state cache
+      await fetchStore();
+
       _spinEligible = false;
       _isLoading = false;
       notifyListeners();
 
       return {
         'reward_index': rewardIndex,
+        'reward_type': rewardType,
+        'reward_value': rewardValue,
         'reward_label': reward['label'],
         'new_coins': currentCoins,
         'new_lives': currentLives,

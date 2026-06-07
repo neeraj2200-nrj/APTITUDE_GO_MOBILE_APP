@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/tactile_glass_widgets.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final int conversationId;
@@ -65,75 +69,119 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final isCompany = auth.currentUser?.isCompany ?? false;
     
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppConfig.primaryColor,
-              child: Text(widget.otherUsername[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 14)),
-            ),
-            const SizedBox(width: 10),
-            Text(widget.otherUsername, style: const TextStyle(fontFamily: 'Outfit')),
-          ],
-        ),
+    return EtherealBackground(
+      child: Scaffold(
         backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: Column(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: AppConfig.primaryColor.withOpacity(0.1),
+                child: Text(
+                  widget.otherUsername[0].toUpperCase(), 
+                  style: GoogleFonts.plusJakartaSans(
+                    color: AppConfig.primaryColor, 
+                    fontSize: 14, 
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                widget.otherUsername, 
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+        ),
+        body: Column(
           children: [
             Expanded(
               child: Consumer<ChatProvider>(
                 builder: (context, provider, child) {
                   return ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                     itemCount: provider.messages.length,
                     itemBuilder: (context, index) {
                       final msg = provider.messages[index];
                       final isMe = msg['is_me'] ?? false;
-                      
+                      final isRecruiterMsg = (isMe && isCompany) || (!isMe && !isCompany);
+
+                      final bubbleColor = isRecruiterMsg
+                          ? (isDark ? AppConfig.primaryColor.withOpacity(0.25) : AppConfig.primaryColor.withOpacity(0.12))
+                          : (isDark ? AppConfig.secondaryColor.withOpacity(0.25) : AppConfig.secondaryColor.withOpacity(0.12));
+
+                      final borderColor = isRecruiterMsg
+                          ? AppConfig.primaryColor.withOpacity(isDark ? 0.4 : 0.2)
+                          : AppConfig.secondaryColor.withOpacity(isDark ? 0.4 : 0.2);
+
                       return Align(
                         alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
                           margin: const EdgeInsets.symmetric(vertical: 6),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          decoration: BoxDecoration(
-                            color: isMe
-                                ? AppConfig.primaryColor
-                                : (isDark ? AppConfig.cardDark : const Color(0xFFF1F5F9)),
-                            borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(16),
-                              topRight: const Radius.circular(16),
-                              bottomLeft: Radius.circular(isMe ? 16 : 4),
-                              bottomRight: Radius.circular(isMe ? 4 : 16),
-                            ),
-                          ),
                           constraints: BoxConstraints(
                             maxWidth: MediaQuery.of(context).size.width * 0.75,
                           ),
-                          child: Column(
-                            crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                msg['content'] ?? '',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: isMe ? Colors.white : (isDark ? AppConfig.textLight : AppConfig.textDark),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(20),
+                              topRight: const Radius.circular(20),
+                              bottomLeft: Radius.circular(isMe ? 20 : 4),
+                              bottomRight: Radius.circular(isMe ? 4 : 20),
+                            ),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: bubbleColor,
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: const Radius.circular(20),
+                                    topRight: const Radius.circular(20),
+                                    bottomLeft: Radius.circular(isMe ? 20 : 4),
+                                    bottomRight: Radius.circular(isMe ? 4 : 20),
+                                  ),
+                                  border: Border.all(
+                                    color: borderColor,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      msg['content'] ?? '',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 14,
+                                        color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      msg['timestamp'] ?? '',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 9,
+                                        color: isDark ? AppConfig.textLight.withOpacity(0.5) : AppConfig.textMuted,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                msg['timestamp'] ?? '',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  color: isMe ? Colors.white60 : AppConfig.textMuted,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       );
@@ -143,40 +191,42 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               ),
             ),
             
-            // Message input field
+            // Floating Glass message input field
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(
-                    color: isDark ? const Color(0x1AFFFFFF) : const Color(0x1A000000),
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _msgController,
-                      onSubmitted: (_) => _sendMessage(),
-                      decoration: InputDecoration(
-                        hintText: 'Type a message...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              color: Colors.transparent,
+              child: GlassCard(
+                radius: 9999,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12.0),
+                        child: TextField(
+                          controller: _msgController,
+                          onSubmitted: (_) => _sendMessage(),
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Type a message...',
+                            hintStyle: GoogleFonts.plusJakartaSans(
+                              color: isDark ? Colors.white30 : Colors.black38,
+                              fontSize: 14,
+                            ),
+                            border: InputBorder.none,
+                          ),
                         ),
-                        filled: true,
-                        fillColor: isDark ? AppConfig.cardDark : const Color(0xFFF1F5F9),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: _sendMessage,
-                    icon: const Icon(Icons.send, color: AppConfig.primaryColor),
-                  ),
-                ],
+                    IconButton(
+                      onPressed: _sendMessage,
+                      icon: const Icon(Icons.send_rounded, color: AppConfig.primaryColor),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
