@@ -117,9 +117,10 @@ class ResultScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
                             // Coins Earned
-                            Row(
-                              children: [
-                                const Text('💰 ', style: TextStyle(fontSize: 24)),
+                             Row(
+                               children: [
+                                 const Icon(Icons.monetization_on_rounded, color: Colors.amber, size: 24),
+                                 const SizedBox(width: 8),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -133,9 +134,10 @@ class ResultScreen extends StatelessWidget {
                               ],
                             ),
                             // XP Earned
-                            Row(
-                              children: [
-                                const Text('⚡ ', style: TextStyle(fontSize: 24)),
+                             Row(
+                               children: [
+                                 const Icon(Icons.bolt_rounded, color: AppConfig.primaryColor, size: 24),
+                                 const SizedBox(width: 8),
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [

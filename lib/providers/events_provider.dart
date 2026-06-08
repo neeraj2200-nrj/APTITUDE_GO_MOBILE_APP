@@ -323,8 +323,11 @@ class EventsProvider extends ChangeNotifier {
 
       if (eventRecord != null) {
         final Map<String, dynamic> updatedEvent = Map<String, dynamic>.from(eventRecord);
-        updatedEvent['questions'] = questions;
-        updatedEvent['total_questions'] = questions.length;
+        final List<dynamic> existingQuestions = List<dynamic>.from(updatedEvent['questions'] ?? []);
+        existingQuestions.addAll(questions);
+        
+        updatedEvent['questions'] = existingQuestions;
+        updatedEvent['total_questions'] = existingQuestions.length;
         
         dynamic actualKey = eventId;
         if (!eventsBox.containsKey(eventId) && eventsBox.containsKey(eventId.toString())) {

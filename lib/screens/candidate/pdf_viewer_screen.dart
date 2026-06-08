@@ -13,12 +13,14 @@ class PDFViewerScreen extends StatefulWidget {
   final String url;
   final String filename;
   final String title;
+  final String? localPath;
 
   const PDFViewerScreen({
     Key? key,
     required this.url,
     required this.filename,
     required this.title,
+    this.localPath,
   }) : super(key: key);
 
   @override
@@ -41,6 +43,15 @@ class _PDFViewerScreenState extends State<PDFViewerScreen> {
   }
 
   Future<void> _downloadAndSavePdf() async {
+    if (widget.localPath != null) {
+      if (mounted) {
+        setState(() {
+          _localFilePath = widget.localPath;
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     try {
       // 1. Try to load from local assets first for offline/standalone execution
       try {
@@ -179,7 +190,7 @@ class _PDFViewerScreenState extends State<PDFViewerScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('⚠️', style: TextStyle(fontSize: 48)),
+                const Icon(Icons.warning_amber_rounded, color: AppConfig.dangerColor, size: 48),
                 const SizedBox(height: 16),
                 Text(
                   _errorMessage!,

@@ -13,6 +13,7 @@ import 'providers/store_provider.dart';
 import 'providers/chat_provider.dart';
 import 'providers/events_provider.dart';
 import 'providers/admin_provider.dart';
+import 'providers/jobs_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/splash_screen.dart';
 import 'screens/candidate/candidate_dashboard.dart';
@@ -45,6 +46,7 @@ class AptitudeGoApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider(create: (_) => EventsProvider()),
         ChangeNotifierProvider(create: (_) => AdminProvider()),
+        ChangeNotifierProvider(create: (_) => JobsProvider()),
       ],
       child: MaterialApp(
       title: 'Aptitude GO',

@@ -201,23 +201,25 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           child: Icon(icon, color: AppConfig.primaryColor, size: 20),
         ),
         const SizedBox(width: 14),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppConfig.textMuted, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              val,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.bold, 
-                fontSize: 13,
-                color: isDark ? AppConfig.textLight : AppConfig.textDark,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppConfig.textMuted, fontWeight: FontWeight.w500),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                val,
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold, 
+                  fontSize: 13,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                ),
+              ),
+            ],
+          ),
         )
       ],
     );

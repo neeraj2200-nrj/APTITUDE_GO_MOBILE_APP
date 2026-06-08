@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
+import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/stats_pill.dart';
 import '../../widgets/aptix_floating_widget.dart';
@@ -12,9 +14,11 @@ import '../../widgets/tactile_glass_widgets.dart';
 
 // Import sibling screens
 import 'arena_home_screen.dart';
-import 'practice_materials_screen.dart';
+import 'candidate_jobs_tab.dart';
 import '../store/store_screen.dart';
 import '../recruiter/inbox_screen.dart';
+import 'pdf_viewer_screen.dart';
+import 'image_viewer_screen.dart';
 
 class CandidateDashboard extends StatefulWidget {
   const CandidateDashboard({Key? key}) : super(key: key);
@@ -39,7 +43,7 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
     final List<Widget> children = [
       const CandidateProfileTab(),
       const ArenaHomeScreen(),
-      const PracticeMaterialsTab(),
+      const CandidateJobsTab(),
       const StoreScreen(),
       const InboxScreen(),
     ];
@@ -112,11 +116,11 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
               ),
               Expanded(
                 child: AnimatedNavItem(
-                  key: const ValueKey('materials'),
+                  key: const ValueKey('jobs'),
                   isSelected: _currentIndex == 2,
-                  outlineIcon: Icons.menu_book_outlined,
-                  filledIcon: Icons.menu_book,
-                  label: 'Materials',
+                  outlineIcon: Icons.work_outline,
+                  filledIcon: Icons.work,
+                  label: 'Jobs',
                   onTap: () => setState(() => _currentIndex = 2),
                 ),
               ),
@@ -148,121 +152,6 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
   }
 }
 
-class AnimatedNavItem extends StatefulWidget {
-  final bool isSelected;
-  final IconData outlineIcon;
-  final IconData filledIcon;
-  final String label;
-  final VoidCallback onTap;
-
-  const AnimatedNavItem({
-    Key? key,
-    required this.isSelected,
-    required this.outlineIcon,
-    required this.filledIcon,
-    required this.label,
-    required this.onTap,
-  }) : super(key: key);
-
-  @override
-  State<AnimatedNavItem> createState() => _AnimatedNavItemState();
-}
-
-class _AnimatedNavItemState extends State<AnimatedNavItem> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 250),
-    );
-
-    _scaleAnimation = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 1.0, end: 1.25).chain(CurveTween(curve: Curves.easeOut)),
-        weight: 50,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 1.25, end: 1.0).chain(CurveTween(curve: Curves.bounceOut)),
-        weight: 50,
-      ),
-    ]).animate(_controller);
-
-    if (widget.isSelected) {
-      _controller.value = 1.0;
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant AnimatedNavItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isSelected && !oldWidget.isSelected) {
-      _controller.forward(from: 0.0);
-    } else if (!widget.isSelected && oldWidget.isSelected) {
-      _controller.value = 0.0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ScaleTransition(
-            scale: _scaleAnimation,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                AnimatedOpacity(
-                  duration: const Duration(milliseconds: 200),
-                  opacity: widget.isSelected ? 1.0 : 0.0,
-                  child: Container(
-                    width: 56,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: AppConfig.primaryColor.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  child: Icon(
-                    widget.isSelected ? widget.filledIcon : widget.outlineIcon,
-                    color: widget.isSelected ? AppConfig.primaryColor : Colors.grey[500],
-                    size: 24,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            widget.label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 10,
-              fontWeight: widget.isSelected ? FontWeight.bold : FontWeight.w500,
-              color: widget.isSelected ? AppConfig.primaryColor : Colors.grey[500],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ── PROFILE TAB CONTENT ──
 
 class CandidateProfileTab extends StatefulWidget {
@@ -274,6 +163,11 @@ class CandidateProfileTab extends StatefulWidget {
 
 class _CandidateProfileTabState extends State<CandidateProfileTab> {
   final _certTitleController = TextEditingController();
+  final _statusController = TextEditingController();
+  final _orgController = TextEditingController();
+  final _interestController = TextEditingController();
+  final _linkedinController = TextEditingController();
+  final _githubController = TextEditingController();
   bool _animateChart = false;
 
   @override
@@ -295,29 +189,252 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
   @override
   void dispose() {
     _certTitleController.dispose();
+    _statusController.dispose();
+    _orgController.dispose();
+    _interestController.dispose();
+    _linkedinController.dispose();
+    _githubController.dispose();
     super.dispose();
   }
 
   void _uploadCertificate() async {
     FilePickerResult? result = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+      allowedExtensions: const ['pdf', 'png', 'jpg', 'jpeg', 'PDF', 'PNG', 'JPG', 'JPEG'],
     );
 
-    if (result != null && result.files.single.path != null) {
-      final file = File(result.files.single.path!);
-      final bytes = await file.readAsBytes();
-      final filename = result.files.single.name;
-      
-      if (!mounted) return;
-      _showUploadDialog(bytes, filename);
+    if (result != null) {
+      final file = result.files.single;
+      List<int>? bytes = file.bytes;
+      if (bytes == null && file.path != null) {
+        try {
+          bytes = await File(file.path!).readAsBytes();
+        } catch (e) {
+          print('Error reading certificate file: $e');
+        }
+      }
+      final filename = file.name;
+
+      if (bytes != null) {
+        if (!mounted) return;
+        _showUploadDialog(bytes, filename);
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Failed to read the selected file.')),
+          );
+        }
+      }
     }
+  }
+
+  void _viewCertificate(Map<String, dynamic> cert) async {
+    final String? fileUrl = cert['file_url'];
+    if (fileUrl == null || fileUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invalid certificate file link.')),
+      );
+      return;
+    }
+
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final File? file = await auth.getCertificateFile(fileUrl);
+
+    if (!mounted) return;
+
+    if (file == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Certificate file not found. If this was uploaded in an older version of the app, please delete and re-upload it.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final bool isImage = cert['is_image'] ?? false;
+
+    if (isImage) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ImageViewerScreen(
+            title: cert['title'] ?? 'Certificate',
+            imagePath: file.path,
+          ),
+        ),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PDFViewerScreen(
+            url: '',
+            filename: '',
+            title: cert['title'] ?? 'Certificate',
+            localPath: file.path,
+          ),
+        ),
+      );
+    }
+  }
+
+  Widget _buildProfileDetailRow(IconData icon, String label, String value, bool isDark) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 16, color: AppConfig.primaryColor),
+        const SizedBox(width: 8),
+        Text(
+          '$label: ',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: isDark ? AppConfig.textLight.withOpacity(0.7) : AppConfig.textDark.withOpacity(0.7),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: isDark ? AppConfig.textLight : AppConfig.textDark,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openEditProfileSheet(UserModel user) {
+    _statusController.text = user.currentStatus;
+    _orgController.text = user.organization;
+    _interestController.text = user.interestedField;
+    _linkedinController.text = user.linkedinUrl ?? '';
+    _githubController.text = user.githubUrl ?? '';
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: Container(
+            padding: EdgeInsets.only(
+              left: 24,
+              right: 24,
+              top: 24,
+              bottom: 24 + MediaQuery.of(sheetContext).viewInsets.bottom,
+            ),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xDE1A1D2B) : const Color(0xEEFFFFFF),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+              border: Border.all(
+                color: isDark ? const Color(0x1BFFFFFF) : const Color(0x33FFFFFF),
+                width: 1,
+              ),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(color: Colors.grey[700], borderRadius: BorderRadius.circular(2)),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Edit Profile & Social Links',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  TactileInput(
+                    labelText: 'Current Status',
+                    hintText: 'e.g. Student, Software Engineer, Job Seeker',
+                    controller: _statusController,
+                  ),
+                  const SizedBox(height: 16),
+                  TactileInput(
+                    labelText: 'Organization',
+                    hintText: 'e.g. Stanford University, Google',
+                    controller: _orgController,
+                  ),
+                  const SizedBox(height: 16),
+                  TactileInput(
+                    labelText: 'Dream Job / Interested Field',
+                    hintText: 'e.g. Software Engineering, Data Science',
+                    controller: _interestController,
+                  ),
+                  const SizedBox(height: 16),
+                  TactileInput(
+                    labelText: 'LinkedIn URL',
+                    hintText: 'https://linkedin.com/in/username',
+                    controller: _linkedinController,
+                  ),
+                  const SizedBox(height: 16),
+                  TactileInput(
+                    labelText: 'GitHub URL',
+                    hintText: 'https://github.com/username',
+                    controller: _githubController,
+                  ),
+                  const SizedBox(height: 28),
+                  TactileButton(
+                    text: 'Save Profile Details',
+                    onPressed: () async {
+                      final auth = Provider.of<AuthProvider>(context, listen: false);
+                      final ok = await auth.editProfile({
+                        'current_status': _statusController.text.trim(),
+                        'organization': _orgController.text.trim(),
+                        'interested_field': _interestController.text.trim(),
+                        'linkedin_url': _linkedinController.text.trim(),
+                        'github_url': _githubController.text.trim(),
+                      });
+                      if (mounted) {
+                        Navigator.pop(sheetContext);
+                        if (ok) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Profile updated successfully!'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(auth.errorMessage ?? 'Profile update failed.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    icon: Icons.check_circle_outline,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _showUploadDialog(List<int> bytes, String filename) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: AppConfig.surfaceContainer,
         title: Text(
           'Enter Certificate Title',
@@ -331,7 +448,7 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               _certTitleController.clear();
             },
             child: Text('Cancel', style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted)),
@@ -339,17 +456,41 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
           TextButton(
             onPressed: () async {
               final title = _certTitleController.text.trim();
-              if (title.isNotEmpty) {
-                Navigator.pop(context);
-                final auth = Provider.of<AuthProvider>(context, listen: false);
-                final ok = await auth.uploadCertificate(title, bytes, filename);
-                if (mounted && !ok) {
+              if (title.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please enter a certificate title.')),
+                );
+                return;
+              }
+
+              // Show uploading feedback
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Uploading certificate...')),
+              );
+
+              Navigator.pop(dialogContext); // Close dialog
+
+              final auth = Provider.of<AuthProvider>(context, listen: false);
+              final ok = await auth.uploadCertificate(title, bytes, filename);
+
+              if (mounted) {
+                if (ok) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(auth.errorMessage ?? 'Upload failed')),
+                    const SnackBar(
+                      content: Text('Certificate uploaded successfully!'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(auth.errorMessage ?? 'Upload failed.'),
+                      backgroundColor: Colors.redAccent,
+                    ),
                   );
                 }
-                _certTitleController.clear();
               }
+              _certTitleController.clear();
             },
             child: Text(
               'Upload',
@@ -505,6 +646,51 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                 ),
                 ),
                 
+                const SizedBox(height: 24),
+
+                // Profile & Social Links Card
+                Text(
+                  'Profile & Social Links',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TactileCard(
+                  padding: const EdgeInsets.all(20),
+                  radius: 30,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildProfileDetailRow(Icons.info_outline, 'Status', user.currentStatus.isNotEmpty ? user.currentStatus : 'Not set', isDark),
+                                const SizedBox(height: 10),
+                                _buildProfileDetailRow(Icons.business_rounded, 'Organization', user.organization.isNotEmpty ? user.organization : 'Not set', isDark),
+                                const SizedBox(height: 10),
+                                _buildProfileDetailRow(Icons.link, 'LinkedIn', user.linkedinUrl != null && user.linkedinUrl!.isNotEmpty ? user.linkedinUrl! : 'Not set', isDark),
+                                const SizedBox(height: 10),
+                                _buildProfileDetailRow(Icons.code_rounded, 'GitHub', user.githubUrl != null && user.githubUrl!.isNotEmpty ? user.githubUrl! : 'Not set', isDark),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => _openEditProfileSheet(user),
+                            icon: const Icon(Icons.edit_outlined, color: AppConfig.primaryColor),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
                 const SizedBox(height: 24),
                 
                 // Analytics / Recent Scores Graph
@@ -682,57 +868,60 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                     ),
                   )
                 else
-                  ...auth.certificates.map((cert) => TactileCard(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    radius: 16,
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppConfig.primaryColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(10),
+                  ...auth.certificates.map((cert) => GestureDetector(
+                    onTap: () => _viewCertificate(cert),
+                    child: TactileCard(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      radius: 16,
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppConfig.primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.card_membership, color: AppConfig.primaryColor, size: 24),
                           ),
-                          child: const Icon(Icons.card_membership, color: AppConfig.primaryColor, size: 24),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                cert['title'] ?? '',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  cert['title'] ?? '',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Uploaded on ${cert['uploaded_at']}',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11,
-                                  color: AppConfig.textMuted,
-                                  fontWeight: FontWeight.w500,
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Uploaded on ${cert['uploaded_at']}',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 11,
+                                    color: AppConfig.textMuted,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        IconButton(
-                          onPressed: () async {
-                            final ok = await auth.deleteCertificate(cert['id']);
-                            if (mounted && !ok) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Failed to delete certificate')),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                        ),
-                      ],
+                          IconButton(
+                            onPressed: () async {
+                              final ok = await auth.deleteCertificate(cert['id']);
+                              if (mounted && !ok) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Failed to delete certificate')),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                          ),
+                        ],
+                      ),
                     ),
                   )).toList(),
                 

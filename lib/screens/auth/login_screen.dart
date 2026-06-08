@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/tactile_glass_widgets.dart';
+import '../../widgets/admin_gesture_detector.dart';
+import '../../widgets/admin_key_dialog.dart';
 import 'role_selection_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -113,8 +115,13 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Animated floating brand logo & title
-                const Center(
-                  child: AppLogo(size: 110),
+                Center(
+                  child: AdminGestureDetector(
+                    onSequenceComplete: () {
+                      AdminKeyDialog.show(context);
+                    },
+                    child: const AppLogo(size: 110),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Center(

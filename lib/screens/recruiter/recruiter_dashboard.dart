@@ -12,6 +12,8 @@ import '../../widgets/tactile_glass_widgets.dart';
 import 'recruiter_events_screen.dart';
 import 'inbox_screen.dart';
 import 'chat_detail_screen.dart';
+import 'recruiter_jobs_tab.dart';
+import 'recruiter_profile_tab.dart';
 
 class RecruiterDashboard extends StatefulWidget {
   const RecruiterDashboard({Key? key}) : super(key: key);
@@ -38,7 +40,9 @@ class _RecruiterDashboardState extends State<RecruiterDashboard> {
     final List<Widget> children = [
       const RecruiterCandidatesTab(),
       const RecruiterEventsTab(),
+      const RecruiterJobsTab(),
       const InboxScreen(),
+      const RecruiterProfileTab(),
     ];
 
     return Scaffold(
@@ -80,51 +84,60 @@ class _RecruiterDashboardState extends State<RecruiterDashboard> {
           radius: 9999, // Pill-shaped floating nav bar
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildNavItem(0, Icons.people_outline, Icons.people, 'Candidates'),
-              _buildNavItem(1, Icons.event_note_outlined, Icons.event_note, 'Events'),
-              _buildNavItem(2, Icons.mail_outline, Icons.mail, 'Inbox'),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('candidates'),
+                  isSelected: _currentIndex == 0,
+                  outlineIcon: Icons.people_outline,
+                  filledIcon: Icons.people,
+                  label: 'Candidates',
+                  onTap: () => setState(() => _currentIndex = 0),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('events'),
+                  isSelected: _currentIndex == 1,
+                  outlineIcon: Icons.event_note_outlined,
+                  filledIcon: Icons.event_note,
+                  label: 'Events',
+                  onTap: () => setState(() => _currentIndex = 1),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('jobs'),
+                  isSelected: _currentIndex == 2,
+                  outlineIcon: Icons.work_outline,
+                  filledIcon: Icons.work,
+                  label: 'Jobs',
+                  onTap: () => setState(() => _currentIndex = 2),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('inbox'),
+                  isSelected: _currentIndex == 3,
+                  outlineIcon: Icons.mail_outline,
+                  filledIcon: Icons.mail,
+                  label: 'Inbox',
+                  onTap: () => setState(() => _currentIndex = 3),
+                ),
+              ),
+              Expanded(
+                child: AnimatedNavItem(
+                  key: const ValueKey('profile'),
+                  isSelected: _currentIndex == 4,
+                  outlineIcon: Icons.business_outlined,
+                  filledIcon: Icons.business,
+                  label: 'Company',
+                  onTap: () => setState(() => _currentIndex = 4),
+                ),
+              ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(int index, IconData outlineIcon, IconData filledIcon, String label) {
-    final isSelected = _currentIndex == index;
-    return GestureDetector(
-      onTap: () => setState(() => _currentIndex = index),
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.all(6),
-            decoration: isSelected
-                ? BoxDecoration(
-                    color: AppConfig.primaryColor.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  )
-                : null,
-            child: Icon(
-              isSelected ? filledIcon : outlineIcon,
-              color: isSelected ? AppConfig.primaryColor : Colors.grey[500],
-              size: 24,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 10,
-              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? AppConfig.primaryColor : Colors.grey[500],
-            ),
-          ),
-        ],
       ),
     );
   }

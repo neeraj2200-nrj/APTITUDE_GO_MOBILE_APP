@@ -251,12 +251,12 @@ class StoreProvider extends ChangeNotifier {
       final Map<String, dynamic> updatedUser = Map<String, dynamic>.from(userRecord);
 
       final rewards = [
-        {'type': 'FRAME', 'value': 2, 'label': 'Golden Frame 🖼️'},
-        {'type': 'COINS', 'value': 50, 'label': '50 Coins 💰'},
-        {'type': 'COINS', 'value': 100, 'label': '100 Coins 💰'},
-        {'type': 'LIVES', 'value': 1, 'label': '+1 Life ❤️'},
-        {'type': 'UNLIMITED_LIVES', 'value': 30, 'label': 'Unlimited Life 30m ⚡'},
-        {'type': 'BADGE', 'value': 3, 'label': 'Neon Badge 🏆'},
+        {'type': 'FRAME', 'value': 2, 'label': 'Golden Frame'},
+        {'type': 'COINS', 'value': 50, 'label': '50 Coins'},
+        {'type': 'COINS', 'value': 100, 'label': '100 Coins'},
+        {'type': 'LIVES', 'value': 1, 'label': '+1 Life'},
+        {'type': 'UNLIMITED_LIVES', 'value': 30, 'label': 'Unlimited Life 30m'},
+        {'type': 'BADGE', 'value': 3, 'label': 'Neon Badge'},
       ];
 
       final int rewardIndex = Random().nextInt(rewards.length);

@@ -3,10 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../config.dart';
 import '../../providers/events_provider.dart';
+import '../../providers/practice_provider.dart';
 import '../../models/event_model.dart';
 import '../../widgets/tactile_glass_widgets.dart';
 import 'practice_dashboard.dart';
 import 'events_list_screen.dart';
+import 'pdf_viewer_screen.dart';
 
 class ArenaHomeScreen extends StatefulWidget {
   const ArenaHomeScreen({Key? key}) : super(key: key);
@@ -21,6 +23,7 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<EventsProvider>(context, listen: false).fetchTalentCandidates();
+      Provider.of<PracticeProvider>(context, listen: false).fetchMaterials();
     });
   }
 
@@ -59,7 +62,7 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
           // Modes List using Tactile Cards
           _buildModeCard(
             context: context,
-            icon: '🎯',
+            iconData: Icons.track_changes_rounded,
             title: 'Solo Practice',
             description: 'Hone your skills against the clock. Earn XP and coins at your own pace.',
             buttonText: 'Enter Arena',
@@ -87,7 +90,7 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
 
           _buildModeCard(
             context: context,
-            icon: '📅',
+            iconData: Icons.event_available_rounded,
             title: 'Special Events',
             description: 'Join live aptitude challenges hosted by top recruiters. Prove your mettle.',
             buttonText: 'Explore Events',
@@ -118,7 +121,7 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
           // Leaderboard Section Header
           Row(
             children: [
-              const Text('🏆', style: TextStyle(fontSize: 24)),
+              const Icon(Icons.emoji_events_rounded, color: Colors.amber, size: 24),
               const SizedBox(width: 8),
               Text(
                 'Global Leaderboard',
@@ -188,11 +191,11 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
 
                     Widget rankWidget;
                     if (rank == 1) {
-                      rankWidget = const Text('🥇', style: TextStyle(fontSize: 22));
+                      rankWidget = const Icon(Icons.emoji_events, color: Color(0xFFFFD700), size: 22);
                     } else if (rank == 2) {
-                      rankWidget = const Text('🥈', style: TextStyle(fontSize: 22));
+                      rankWidget = const Icon(Icons.emoji_events, color: Color(0xFFC0C0C0), size: 22);
                     } else if (rank == 3) {
-                      rankWidget = const Text('🥉', style: TextStyle(fontSize: 22));
+                      rankWidget = const Icon(Icons.emoji_events, color: Color(0xFFCD7F32), size: 22);
                     } else {
                       rankWidget = Container(
                         width: 28,
@@ -290,6 +293,115 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
               );
             },
           ),
+          
+          const SizedBox(height: 32),
+
+          // Study Materials Section Header
+          Row(
+            children: [
+              const Icon(Icons.menu_book_rounded, color: AppConfig.primaryColor, size: 24),
+              const SizedBox(width: 8),
+              Text(
+                'Study Materials',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Study Materials List
+          Consumer<PracticeProvider>(
+            builder: (context, practice, child) {
+              if (practice.isLoading && practice.materials.isEmpty) {
+                return const TactileCard(
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(24.0),
+                      child: CircularProgressIndicator(color: AppConfig.primaryColor),
+                    ),
+                  ),
+                );
+              }
+
+              if (practice.materials.isEmpty) {
+                return TactileCard(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text(
+                        'No study materials uploaded yet.',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: AppConfig.textMuted,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                children: practice.materials.map((material) {
+                  return TactileCard(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(4),
+                    radius: 20,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.redAccent.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.picture_as_pdf, color: Colors.redAccent, size: 24),
+                      ),
+                      title: Text(
+                        material['name'] ?? '',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                        ),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4.0),
+                        child: Text(
+                          'Size: ${material['size'] ?? "Unknown"}',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: AppConfig.textMuted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      trailing: Icon(Icons.open_in_new, size: 18, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+                      onTap: () {
+                        final filename = material['filename'] ?? '';
+                        final title = material['name'] ?? '';
+                        final materialUrl = '${AppConfig.baseUrl}/tests/arena/practice/pdf/${Uri.encodeComponent(filename)}';
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => PDFViewerScreen(
+                              url: materialUrl,
+                              filename: filename,
+                              title: title,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+          
           const SizedBox(height: 80), // Safe bottom spacing
         ],
       ),
@@ -298,7 +410,7 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
 
   Widget _buildModeCard({
     required BuildContext context,
-    required String icon,
+    required IconData iconData,
     required String title,
     required String description,
     required String buttonText,
@@ -325,9 +437,10 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
             child: Stack(
               children: [
                 Center(
-                  child: Text(
-                    icon,
-                    style: const TextStyle(fontSize: 50),
+                  child: Icon(
+                    iconData,
+                    size: 50,
+                    color: isDark ? Colors.white : AppConfig.primaryColor,
                   ),
                 ),
                 if (badgeText != null)

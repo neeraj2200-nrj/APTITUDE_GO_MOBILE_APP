@@ -89,7 +89,7 @@ class _StoreScreenState extends State<StoreScreen> {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: const Text('🎡', style: TextStyle(fontSize: 32)),
+                        child: const Icon(Icons.casino_rounded, color: AppConfig.primaryColor, size: 30),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -193,10 +193,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                     child: Center(
                                       child: item['image_url'] != null
                                           ? Image.network(item['image_url'], fit: BoxFit.contain)
-                                          : Text(
-                                              _getItemEmoji(item['item_type']),
-                                              style: const TextStyle(fontSize: 48),
-                                            ),
+                                          : _getItemIcon(item['item_type'] ?? '', isDark),
                                     ),
                                   ),
                                   const SizedBox(height: 8),
@@ -235,13 +232,19 @@ class _StoreScreenState extends State<StoreScreen> {
                                           ),
                                         )
                                       else
-                                        Text(
-                                          '💰 ${item['cost']}',
-                                          style: GoogleFonts.plusJakartaSans(
-                                            fontWeight: FontWeight.w800, 
-                                            color: AppConfig.secondaryColor, 
-                                            fontSize: 12,
-                                          ),
+                                        Row(
+                                          children: [
+                                            const Icon(Icons.monetization_on_rounded, color: Colors.amber, size: 14),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '${item['cost']}',
+                                              style: GoogleFonts.plusJakartaSans(
+                                                fontWeight: FontWeight.w800, 
+                                                color: AppConfig.secondaryColor, 
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                         
                                       Text(
@@ -299,20 +302,22 @@ class _StoreScreenState extends State<StoreScreen> {
     );
   }
 
-  String _getItemEmoji(String type) {
+  Widget _getItemIcon(String type, bool isDark) {
+    final Color iconColor = AppConfig.primaryColor;
+    const double size = 48;
     switch (type) {
       case 'AVATAR':
-        return '👤';
+        return Icon(Icons.account_circle_rounded, color: iconColor, size: size);
       case 'FRAME':
-        return '🖼️';
+        return Icon(Icons.portrait_rounded, color: iconColor, size: size);
       case 'THEME':
-        return '🎨';
+        return Icon(Icons.palette_rounded, color: iconColor, size: size);
       case 'BADGE':
-        return '🎖️';
+        return const Icon(Icons.workspace_premium_rounded, color: Colors.amber, size: size);
       case 'LIFE_REFILL':
-        return '❤️';
+        return const Icon(Icons.favorite_rounded, color: Colors.redAccent, size: size);
       default:
-        return '🎁';
+        return Icon(Icons.card_giftcard_rounded, color: iconColor, size: size);
     }
   }
 }

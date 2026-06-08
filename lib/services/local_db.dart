@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
@@ -20,6 +19,7 @@ class LocalDatabase {
   late Box _conversationsBox;
   late Box _messagesBox;
   late Box _eventsBox;
+  late Box _jobsBox;
 
   Box get authBox => _authBox;
   Box get usersBox => _usersBox;
@@ -31,6 +31,7 @@ class LocalDatabase {
   Box get conversationsBox => _conversationsBox;
   Box get messagesBox => _messagesBox;
   Box get eventsBox => _eventsBox;
+  Box get jobsBox => _jobsBox;
 
   Future<void> init() async {
     final bool isTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
@@ -63,6 +64,7 @@ class LocalDatabase {
     _conversationsBox = await Hive.openBox('conversations');
     _messagesBox = await Hive.openBox('messages');
     _eventsBox = await Hive.openBox('events');
+    _jobsBox = await Hive.openBox('jobs');
 
     // Seed default data if users box is empty
     print('LocalDatabase init: existing users = ${_usersBox.keys.toList()}');
@@ -72,6 +74,12 @@ class LocalDatabase {
       print('LocalDatabase init: users box is empty, seeding default data...');
       await _seedData();
     }
+
+    // Purge old dummy seeded jobs
+    await _jobsBox.delete(1);
+    await _jobsBox.delete(2);
+    await _jobsBox.delete('1');
+    await _jobsBox.delete('2');
 
     // Seed questions from CSV if questions box has very few questions (e.g. fallback or empty)
     print('LocalDatabase init: existing questions count = ${_questionsBox.length}');
@@ -210,7 +218,7 @@ class LocalDatabase {
       {
         'id': 1,
         'name': 'Refill Lives',
-        'description': 'Instantly restores your lives to the maximum of 5. ❤️',
+        'description': 'Instantly restores your lives to the maximum of 5.',
         'cost': 50,
         'item_type': 'LIFE_REFILL',
         'image_url': null,
@@ -219,7 +227,7 @@ class LocalDatabase {
       {
         'id': 2,
         'name': 'Golden Profile Frame',
-        'description': 'Show off your skills with a premium golden border on your avatar. 🖼',
+        'description': 'Show off your skills with a premium golden border on your avatar.',
         'cost': 100,
         'item_type': 'FRAME',
         'image_url': null,

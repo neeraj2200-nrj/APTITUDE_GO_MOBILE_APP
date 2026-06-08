@@ -20,12 +20,12 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
   String? _spinResultLabel;
   
   final List<Map<String, dynamic>> _segments = [
-    {'type': 'FRAME', 'value': 2, 'label': 'Frame', 'icon': '🖼️', 'color': const Color(0xFF6351A2)},
-    {'type': 'COINS', 'value': 50, 'label': '50 Coins', 'icon': '💰', 'color': const Color(0xFF006A63)},
-    {'type': 'COINS', 'value': 100, 'label': '100 Coins', 'icon': '🪙', 'color': const Color(0xFFFFB300)},
-    {'type': 'LIVES', 'value': 1, 'label': '+1 Life', 'icon': '❤️', 'color': const Color(0xFFD81B60)},
-    {'type': 'UNLIMITED_LIVES', 'value': 30, 'label': 'Unlimited', 'icon': '⚡', 'color': const Color(0xFF4B53BB)},
-    {'type': 'BADGE', 'value': 3, 'label': 'Badge', 'icon': '🏆', 'color': const Color(0xFFE65100)},
+    {'type': 'FRAME', 'value': 2, 'label': 'Frame', 'icon': '\ue4e6', 'color': const Color(0xFF6351A2)},
+    {'type': 'COINS', 'value': 50, 'label': '50 Coins', 'icon': '\ue408', 'color': const Color(0xFF006A63)},
+    {'type': 'COINS', 'value': 100, 'label': '100 Coins', 'icon': '\ue408', 'color': const Color(0xFFFFB300)},
+    {'type': 'LIVES', 'value': 1, 'label': '+1 Life', 'icon': '\ue87d', 'color': const Color(0xFFD81B60)},
+    {'type': 'UNLIMITED_LIVES', 'value': 30, 'label': 'Unlimited', 'icon': '\uea0b', 'color': const Color(0xFF4B53BB)},
+    {'type': 'BADGE', 'value': 3, 'label': 'Badge', 'icon': '\ue744', 'color': const Color(0xFFE65100)},
   ];
 
   @override
@@ -244,9 +244,10 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
                             boxShadow: AppConfig.neumorphicRaisedShadows(isDark: isDark),
                           ),
                           child: const Center(
-                            child: Text(
-                              '🎡',
-                              style: TextStyle(fontSize: 20),
+                            child: Icon(
+                              Icons.stars_rounded,
+                              color: AppConfig.primaryColor,
+                              size: 24,
                             ),
                           ),
                         ),
@@ -335,7 +336,9 @@ class WheelPainter extends CustomPainter {
           TextSpan(
             text: '${segments[i]['icon'] ?? ""}\n',
             style: const TextStyle(
-              fontSize: 16,
+              fontFamily: 'MaterialIcons',
+              fontSize: 18,
+              color: Colors.white,
             ),
           ),
           TextSpan(

@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 import '../models/user_model.dart';
 import '../services/local_db.dart';
 
@@ -120,6 +122,72 @@ class AuthProvider extends ChangeNotifier {
       }
     } catch (e) {
       _errorMessage = 'Login error: ${e.toString()}';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Hidden admin login hook which authenticates the user as 'admin' under-the-hood.
+  /// This loads or seeds the superuser profile in Hive and updates the session.
+  Future<bool> loginAsAdmin() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    // Small delay to simulate local processing
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    try {
+      final usersBox = _db.usersBox;
+      dynamic matchedUserData = usersBox.get('admin');
+
+      if (matchedUserData == null) {
+        for (var key in usersBox.keys) {
+          if (key.toString().toLowerCase() == 'admin') {
+            matchedUserData = usersBox.get(key);
+            break;
+          }
+        }
+      }
+
+      // Seed the admin account if it does not exist
+      if (matchedUserData == null) {
+        final int newId = usersBox.length + 1;
+        matchedUserData = {
+          'id': newId,
+          'username': 'admin',
+          'email': 'admin@aptitudego.com',
+          'email_verified': true,
+          'password': 'AdminSecret123',
+          'level': 99,
+          'exp': 9999,
+          'coins': 9999,
+          'lives': 99,
+          'is_company': false,
+          'is_superuser': true,
+          'current_status': 'Administrator',
+          'interested_field': 'System Administration',
+          'organization': 'AptitudeGO Team',
+          'linkedin_url': '',
+          'github_url': '',
+          'avatar_url': null,
+        };
+        await usersBox.put('admin', matchedUserData);
+      }
+
+      // Establish session in Auth box
+      await _db.authBox.put('current_username', 'admin');
+
+      final Map<String, dynamic> cleanData = Map<String, dynamic>.from(matchedUserData);
+      _currentUser = UserModel.fromJson(cleanData);
+
+      await fetchProfile();
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Admin login error: ${e.toString()}';
       _isLoading = false;
       notifyListeners();
       return false;
@@ -392,12 +460,40 @@ class AuthProvider extends ChangeNotifier {
       final userItemsBox = _db.userItemsBox;
       final int certId = DateTime.now().millisecondsSinceEpoch;
       
+      final bool isTest = Platform.environment.containsKey('FLUTTER_TEST');
+      String localPath = '';
+      if (isTest) {
+        localPath = './certificates';
+      } else {
+        if (Platform.isWindows) {
+          final String? home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+          if (home != null) {
+            localPath = '$home\\.aptitude_go_db\\certificates';
+          } else {
+            final dir = await getApplicationDocumentsDirectory();
+            localPath = '${dir.path}/certificates';
+          }
+        } else {
+          final dir = await getApplicationDocumentsDirectory();
+          localPath = '${dir.path}/certificates';
+        }
+      }
+
+      final Directory certDir = Directory(localPath);
+      if (!await certDir.exists()) {
+        await certDir.create(recursive: true);
+      }
+
+      final String uniqueFileName = '${certId}_$filename';
+      final File localFile = File('${certDir.path}/$uniqueFileName');
+      await localFile.writeAsBytes(fileBytes);
+
       final Map<String, dynamic> certRecord = {
         'id': certId,
         'username': _currentUser!.username,
         'title': title,
         'type': 'CERTIFICATE',
-        'file_url': 'local_file://$filename',
+        'file_url': 'local_file://${localFile.path}',
         'is_image': filename.toLowerCase().endsWith('.png') || filename.toLowerCase().endsWith('.jpg') || filename.toLowerCase().endsWith('.jpeg'),
         'uploaded_at': DateTime.now().toIso8601String(),
       };
@@ -419,6 +515,22 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> deleteCertificate(dynamic id) async {
     try {
       final userItemsBox = _db.userItemsBox;
+      final record = userItemsBox.get(id.toString()) ?? userItemsBox.get(id);
+      if (record != null) {
+        final String? fileUrl = record['file_url'];
+        if (fileUrl != null && fileUrl.startsWith('local_file://')) {
+          final String path = fileUrl.replaceFirst('local_file://', '');
+          final File file = File(path);
+          if (await file.exists()) {
+            try {
+              await file.delete();
+              print('AuthProvider: Deleted local certificate file: $path');
+            } catch (e) {
+              print('Error deleting local certificate file: $e');
+            }
+          }
+        }
+      }
       await userItemsBox.delete(id.toString());
       await userItemsBox.delete(id); // fall back for old integer keys
       await fetchProfile();
@@ -427,6 +539,50 @@ class AuthProvider extends ChangeNotifier {
       print('Error deleting certificate: $e');
       return false;
     }
+  }
+
+  Future<File?> getCertificateFile(String fileUrl) async {
+    if (fileUrl.isEmpty) return null;
+
+    final String path = fileUrl.replaceFirst('local_file://', '');
+    final File file = File(path);
+    if (await file.exists()) {
+      return file;
+    }
+
+    // Extract filename and check relative to certificates directory
+    final String filename = path.replaceAll('\\', '/').split('/').last;
+    final bool isTest = Platform.environment.containsKey('FLUTTER_TEST');
+    String localPath = '';
+    
+    if (isTest) {
+      localPath = './certificates';
+    } else {
+      if (Platform.isWindows) {
+        final String? home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+        if (home != null) {
+          localPath = '$home\\.aptitude_go_db\\certificates';
+        } else {
+          final dir = await getApplicationDocumentsDirectory();
+          localPath = '${dir.path}/certificates';
+        }
+      } else {
+        final dir = await getApplicationDocumentsDirectory();
+        localPath = '${dir.path}/certificates';
+      }
+    }
+
+    final File fallbackFile = File('$localPath/$filename');
+    if (await fallbackFile.exists()) {
+      return fallbackFile;
+    }
+
+    final File fallbackFileWin = File('$localPath\\$filename');
+    if (await fallbackFileWin.exists()) {
+      return fallbackFileWin;
+    }
+
+    return null;
   }
 
   Future<void> logout() async {
@@ -440,3 +596,4 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
+

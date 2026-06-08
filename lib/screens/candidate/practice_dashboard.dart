@@ -46,7 +46,7 @@ class _PracticeDashboardTabState extends State<PracticeDashboardTab> {
         builder: (context) => AlertDialog(
           backgroundColor: AppConfig.surfaceContainer,
           title: Text(
-            'No Lives Remaining 💔',
+            'No Lives Remaining',
             style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.textDark),
           ),
           content: Text(
@@ -78,7 +78,7 @@ class _PracticeDashboardTabState extends State<PracticeDashboardTab> {
         content: Text(
           hasUnlimitedLives
               ? 'This test consists of 10 questions. Submitting this test will not consume any lives since Unlimited Lives is currently active! Ready?'
-              : 'This test consists of 10 questions. Submitting this test will consume 1 life ❤️. You currently have ${user.lives} lives remaining. Ready?',
+              : 'This test consists of 10 questions. Submitting this test will consume 1 life. You currently have ${user.lives} lives remaining. Ready?',
           style: GoogleFonts.plusJakartaSans(color: AppConfig.textDark),
         ),
         actions: [

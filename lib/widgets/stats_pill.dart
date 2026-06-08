@@ -44,9 +44,10 @@ class StatsPill extends StatelessWidget {
               // Lives
               Row(
                 children: [
-                  const Text(
-                    '❤️',
-                    style: TextStyle(fontSize: 16),
+                  const Icon(
+                    Icons.favorite_rounded,
+                    color: Colors.redAccent,
+                    size: 16,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -71,9 +72,10 @@ class StatsPill extends StatelessWidget {
               // Coins
               Row(
                 children: [
-                  const Text(
-                    '💰',
-                    style: TextStyle(fontSize: 16),
+                  const Icon(
+                    Icons.monetization_on_rounded,
+                    color: Colors.amber,
+                    size: 16,
                   ),
                   const SizedBox(width: 4),
                   Text(

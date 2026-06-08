@@ -70,7 +70,7 @@ class _PracticeMaterialsTabState extends State<PracticeMaterialsTab> {
                           color: AppConfig.primaryColor.withOpacity(0.1),
                           shape: BoxShape.circle,
                         ),
-                        child: const Text('📚', style: TextStyle(fontSize: 32)),
+                        child: const Icon(Icons.menu_book_rounded, color: AppConfig.primaryColor, size: 32),
                       ),
                       const SizedBox(width: 16),
                       Expanded(

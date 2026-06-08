@@ -104,9 +104,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                         color: AppConfig.primaryColor.withOpacity(0.1),
                       ),
                       alignment: Alignment.center,
-                      child: const Text(
-                        '🎓',
-                        style: TextStyle(fontSize: 36),
+                      child: const Icon(
+                        Icons.school_rounded,
+                        color: AppConfig.primaryColor,
+                        size: 36,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -161,9 +162,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                         color: AppConfig.primaryColor.withOpacity(0.1),
                       ),
                       alignment: Alignment.center,
-                      child: const Text(
-                        '🏢',
-                        style: TextStyle(fontSize: 36),
+                      child: const Icon(
+                        Icons.business_rounded,
+                        color: AppConfig.primaryColor,
+                        size: 36,
                       ),
                     ),
                     const SizedBox(height: 16),

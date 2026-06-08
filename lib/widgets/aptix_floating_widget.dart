@@ -42,9 +42,10 @@ class _AptixFloatingWidgetState extends State<AptixFloatingWidget> {
             borderRadius: BorderRadius.circular(9999),
             onTap: () => _openChat(context),
             child: const Center(
-              child: Text(
-                '🤖',
-                style: TextStyle(fontSize: 26),
+              child: Icon(
+                Icons.smart_toy_rounded,
+                color: Colors.white,
+                size: 26,
               ),
             ),
           ),
@@ -192,7 +193,11 @@ class _AptixChatSheetState extends State<AptixChatSheet> {
                             color: AppConfig.primaryColor.withOpacity(0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: const Text('🤖', style: TextStyle(fontSize: 22)),
+                          child: const Icon(
+                            Icons.smart_toy_rounded,
+                            color: AppConfig.primaryColor,
+                            size: 22,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Column(

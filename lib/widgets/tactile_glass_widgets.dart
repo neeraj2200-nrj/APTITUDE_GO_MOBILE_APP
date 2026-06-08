@@ -366,3 +366,120 @@ class AppLogo extends StatelessWidget {
     );
   }
 }
+
+class AnimatedNavItem extends StatefulWidget {
+  final bool isSelected;
+  final IconData outlineIcon;
+  final IconData filledIcon;
+  final String label;
+  final VoidCallback onTap;
+
+  const AnimatedNavItem({
+    Key? key,
+    required this.isSelected,
+    required this.outlineIcon,
+    required this.filledIcon,
+    required this.label,
+    required this.onTap,
+  }) : super(key: key);
+
+  @override
+  State<AnimatedNavItem> createState() => _AnimatedNavItemState();
+}
+
+class _AnimatedNavItemState extends State<AnimatedNavItem> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 250),
+    );
+
+    _scaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.25).chain(CurveTween(curve: Curves.easeOut)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.25, end: 1.0).chain(CurveTween(curve: Curves.bounceOut)),
+        weight: 50,
+      ),
+    ]).animate(_controller);
+
+    if (widget.isSelected) {
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedNavItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isSelected && !oldWidget.isSelected) {
+      _controller.forward(from: 0.0);
+    } else if (!widget.isSelected && oldWidget.isSelected) {
+      _controller.value = 0.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GestureDetector(
+      onTap: widget.onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ScaleTransition(
+            scale: _scaleAnimation,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AnimatedOpacity(
+                  duration: const Duration(milliseconds: 200),
+                  opacity: widget.isSelected ? 1.0 : 0.0,
+                  child: Container(
+                    width: 56,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppConfig.primaryColor.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(
+                    widget.isSelected ? widget.filledIcon : widget.outlineIcon,
+                    color: widget.isSelected ? AppConfig.primaryColor : Colors.grey[500],
+                    size: 24,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            widget.label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 10,
+              fontWeight: widget.isSelected ? FontWeight.bold : FontWeight.w500,
+              color: widget.isSelected ? AppConfig.primaryColor : Colors.grey[500],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
