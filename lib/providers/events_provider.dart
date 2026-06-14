@@ -417,6 +417,22 @@ class EventsProvider extends ChangeNotifier {
           
           if (!isCompany && !isSuperuser && uData['username'] != 'candidate') {
             final Map<String, dynamic> cleanUser = Map<String, dynamic>.from(uData);
+            
+            final String uName = cleanUser['username'];
+            final userItemsBox = _db.userItemsBox;
+            bool hasNameColor = false;
+            for (var itemKey in userItemsBox.keys) {
+              final Map<dynamic, dynamic>? record = userItemsBox.get(itemKey);
+              if (record != null && 
+                  record['username'] == uName && 
+                  record['item_id'] == 14 && 
+                  record['is_equipped'] == true) {
+                hasNameColor = true;
+                break;
+              }
+            }
+            cleanUser['has_name_color'] = hasNameColor;
+
             list.add(CandidateInfoModel.fromJson(cleanUser));
           }
         }

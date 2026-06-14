@@ -382,8 +382,30 @@ class PracticeProvider extends ChangeNotifier {
       }
 
       // Compute local rewards
-      final int coins = score * 10;
-      final int exp = score * 20;
+      int coins = score * 10;
+      int exp = score * 20;
+
+      final DateTime nowTime = DateTime.now();
+      
+      // Check if XP Booster is active
+      if (updatedUser['xp_booster_until'] != null) {
+        try {
+          final DateTime xpEnd = DateTime.parse(updatedUser['xp_booster_until'].toString());
+          if (xpEnd.isAfter(nowTime)) {
+            exp = (exp * 1.5).toInt();
+          }
+        } catch (_) {}
+      }
+
+      // Check if Double Coins Booster is active
+      if (updatedUser['coin_booster_until'] != null) {
+        try {
+          final DateTime coinEnd = DateTime.parse(updatedUser['coin_booster_until'].toString());
+          if (coinEnd.isAfter(nowTime)) {
+            coins = coins * 2;
+          }
+        } catch (_) {}
+      }
 
       // Lives are already decremented when starting the test in startTest.
       final int currentLives = int.tryParse(updatedUser['lives'].toString()) ?? 5;

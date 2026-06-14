@@ -18,20 +18,13 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
   double _rotationAngle = 0.0;
   bool _isSpinning = false;
   String? _spinResultLabel;
-  
-  final List<Map<String, dynamic>> _segments = [
-    {'type': 'FRAME', 'value': 2, 'label': 'Frame', 'icon': '\ue4e6', 'color': const Color(0xFF6351A2)},
-    {'type': 'COINS', 'value': 50, 'label': '50 Coins', 'icon': '\ue408', 'color': const Color(0xFF006A63)},
-    {'type': 'COINS', 'value': 100, 'label': '100 Coins', 'icon': '\ue408', 'color': const Color(0xFFFFB300)},
-    {'type': 'LIVES', 'value': 1, 'label': '+1 Life', 'icon': '\ue87d', 'color': const Color(0xFFD81B60)},
-    {'type': 'UNLIMITED_LIVES', 'value': 30, 'label': 'Unlimited', 'icon': '\uea0b', 'color': const Color(0xFF4B53BB)},
-    {'type': 'BADGE', 'value': 3, 'label': 'Badge', 'icon': '\ue744', 'color': const Color(0xFFE65100)},
-  ];
+  List<Map<String, dynamic>> _segments = [];
 
   @override
   void initState() {
     super.initState();
-    _segments.shuffle(Random());
+    final store = Provider.of<StoreProvider>(context, listen: false);
+    _segments = store.fetchWeeklyWheelSegments();
   }
 
   void _spin() async {
@@ -46,17 +39,10 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
     final result = await store.processSpin();
 
     if (result != null) {
-      final rewardType = result['reward_type'];
-      final rewardValue = result['reward_value'];
       final String label = result['reward_label'];
+      final int targetIdx = result['reward_index'];
 
-      // Look up target segment index in our shuffled segments list
-      final int targetIdx = _segments.indexWhere(
-        (seg) => seg['type'] == rewardType && seg['value'] == rewardValue,
-      );
-
-      if (targetIdx == -1) {
-        // Fallback safety
+      if (targetIdx < 0 || targetIdx >= _segments.length) {
         setState(() {
           _isSpinning = false;
         });
@@ -132,7 +118,7 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
               label,
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 24,
+                fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: AppConfig.primaryColor,
               ),
@@ -199,7 +185,40 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 16),
+              
+              // Tickets Status Display
+              Consumer<StoreProvider>(
+                builder: (context, store, child) {
+                  final hasFree = store.spinEligible;
+                  final tickets = store.ownedTicketsCount;
+                  return Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 20),
+                      decoration: BoxDecoration(
+                        color: hasFree ? AppConfig.successColor.withOpacity(0.1) : Colors.amber.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: hasFree ? AppConfig.successColor.withOpacity(0.3) : Colors.orangeAccent.withOpacity(0.3),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Text(
+                        hasFree
+                            ? '🎉 FREE Weekly Spin Available!'
+                            : '🎫 Extra Spin Costs 1 Ticket (You have: $tickets)',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: hasFree ? AppConfig.successColor : Colors.orangeAccent,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
               
               // Animated Spin Wheel Widget with neon glow
               Expanded(
@@ -285,10 +304,20 @@ class _RewardWheelScreenState extends State<RewardWheelScreen> {
                 
               const SizedBox(height: 24),
               
-              TactileButton(
-                text: _isSpinning ? 'Spinning...' : 'SPIN NOW!',
-                isLoading: _isSpinning,
-                onPressed: _spin,
+              Consumer<StoreProvider>(
+                builder: (context, store, child) {
+                  final bool hasFree = store.spinEligible;
+                  final int tickets = store.ownedTicketsCount;
+                  final bool canSpin = hasFree || tickets > 0;
+                  
+                  return TactileButton(
+                    text: _isSpinning 
+                        ? 'Spinning...' 
+                        : (hasFree ? 'SPIN NOW! (FREE)' : (tickets > 0 ? 'SPIN (1 TICKET)' : 'NO SPINS LEFT')),
+                    isLoading: _isSpinning,
+                    onPressed: (canSpin && !_isSpinning) ? _spin : null,
+                  );
+                },
               ),
               const SizedBox(height: 20),
             ],
@@ -316,7 +345,8 @@ class WheelPainter extends CustomPainter {
     final double sweepAngle = 2 * pi / segments.length;
 
     for (int i = 0; i < segments.length; i++) {
-      paint.color = segments[i]['color'];
+      final dynamic colorVal = segments[i]['color'];
+      paint.color = colorVal is Color ? colorVal : Color(colorVal as int);
       final double startAngle = i * sweepAngle - pi / 2; // Offset start so 0 is at top-ish
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius),
@@ -334,7 +364,7 @@ class WheelPainter extends CustomPainter {
       final textSpan = TextSpan(
         children: [
           TextSpan(
-            text: '${segments[i]['icon'] ?? ""}\n',
+            text: '${String.fromCharCode(segments[i]['iconCode'])}\n',
             style: const TextStyle(
               fontFamily: 'MaterialIcons',
               fontSize: 18,

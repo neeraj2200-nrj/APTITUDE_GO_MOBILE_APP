@@ -75,7 +75,9 @@ class _RecruiterDashboardState extends State<RecruiterDashboard> {
               painter: EtherealPainter(isDark: isDark),
             ),
           ),
-          children[_currentIndex],
+          Positioned.fill(
+            child: children[_currentIndex],
+          ),
           
           // Floating Translucent Bottom Navigation Bar Capsule
           Positioned(

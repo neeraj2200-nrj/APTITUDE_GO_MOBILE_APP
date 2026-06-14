@@ -102,6 +102,7 @@ class CandidateInfoModel {
   final String currentStatus;
   final String organization;
   final String? avatarUrl;
+  final bool hasNameColor;
 
   CandidateInfoModel({
     required this.id,
@@ -113,6 +114,7 @@ class CandidateInfoModel {
     required this.currentStatus,
     required this.organization,
     this.avatarUrl,
+    this.hasNameColor = false,
   });
 
   factory CandidateInfoModel.fromJson(Map<String, dynamic> json) {
@@ -126,6 +128,7 @@ class CandidateInfoModel {
       currentStatus: json['current_status'] ?? '',
       organization: json['organization'] ?? '',
       avatarUrl: json['avatar_url'],
+      hasNameColor: json['has_name_color'] ?? false,
     );
   }
 }

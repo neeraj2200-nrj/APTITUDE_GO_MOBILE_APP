@@ -239,14 +239,28 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  candidate.username,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? AppConfig.textLight : AppConfig.textDark,
-                                  ),
-                                ),
+                                candidate.hasNameColor
+                                    ? ShaderMask(
+                                        shaderCallback: (bounds) => AppConfig.primaryGradient.createShader(
+                                          Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+                                        ),
+                                        child: Text(
+                                          candidate.username,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      )
+                                    : Text(
+                                        candidate.username,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                        ),
+                                      ),
                                 if (candidate.organization.isNotEmpty) ...[
                                   const SizedBox(height: 2),
                                   Text(

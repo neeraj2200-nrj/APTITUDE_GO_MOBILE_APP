@@ -96,6 +96,12 @@ class LocalDatabase {
     await _jobsBox.delete('2');
 
     // Seed questions from CSV if questions box has very few questions (e.g. fallback or empty)
+    print('LocalDatabase init: existing store items count = ${_storeItemsBox.length}');
+    if (_storeItemsBox.length < 14) {
+      print('LocalDatabase init: seeding/updating store items...');
+      await _seedStoreItems();
+    }
+
     print('LocalDatabase init: existing questions count = ${_questionsBox.length}');
     if (_questionsBox.length < 50) {
       print('LocalDatabase init: seeding questions from CSV...');
@@ -231,39 +237,7 @@ class LocalDatabase {
     }
 
     // 4. Seed Store Items
-    final storeItems = [
-      {
-        'id': 1,
-        'name': 'Refill Lives',
-        'description': 'Instantly restores your lives to the maximum of 5.',
-        'cost': 50,
-        'item_type': 'LIFE_REFILL',
-        'image_url': null,
-        'min_level_required': 1,
-      },
-      {
-        'id': 2,
-        'name': 'Golden Profile Frame',
-        'description': 'Show off your skills with a premium golden border on your avatar.',
-        'cost': 100,
-        'item_type': 'FRAME',
-        'image_url': null,
-        'min_level_required': 2,
-      },
-      {
-        'id': 3,
-        'name': 'Purple Neon Badge',
-        'description': 'Earn a special purple glow on your dashboard widgets.',
-        'cost': 150,
-        'item_type': 'BADGE',
-        'image_url': null,
-        'min_level_required': 3,
-      },
-    ];
-
-    for (var item in storeItems) {
-      await _storeItemsBox.put(item['id'], item);
-    }
+    await _seedStoreItems();
 
     // 5. Seed default Chat / Conversation for candidate & recruiter
     await _conversationsBox.put(1, {
@@ -529,6 +503,141 @@ class LocalDatabase {
       for (var q in fallbackQuestions) {
         await _questionsBox.put(q['id'], q);
       }
+    }
+  }
+
+  Future<void> _seedStoreItems() async {
+    final storeItems = [
+      {
+        'id': 1,
+        'name': 'Refill Lives',
+        'description': 'Instantly restores your lives to the maximum of 5.',
+        'cost': 50,
+        'item_type': 'LIFE_REFILL',
+        'image_url': null,
+        'min_level_required': 1,
+      },
+      {
+        'id': 2,
+        'name': 'Golden Profile Frame',
+        'description': 'Show off your skills with a premium golden border on your avatar.',
+        'cost': 100,
+        'item_type': 'FRAME',
+        'image_url': null,
+        'min_level_required': 2,
+      },
+      {
+        'id': 3,
+        'name': 'Purple Neon Badge',
+        'description': 'Earn a special purple glow on your dashboard widgets.',
+        'cost': 150,
+        'item_type': 'BADGE',
+        'image_url': null,
+        'min_level_required': 3,
+      },
+      {
+        'id': 4,
+        'name': 'XP Booster Card',
+        'description': 'Stored in inventory. Candidate can activate it manually. Grants +50% XP earned from practice sessions for 1 hour.',
+        'cost': 120,
+        'item_type': 'XP_BOOST',
+        'image_url': null,
+        'min_level_required': 3,
+      },
+      {
+        'id': 5,
+        'name': 'Double Coins Booster',
+        'description': 'Stored in inventory. Grants 2x coins from completed practice tests for 1 hour.',
+        'cost': 150,
+        'item_type': 'COIN_BOOST',
+        'image_url': null,
+        'min_level_required': 4,
+      },
+      {
+        'id': 6,
+        'name': 'Streak Shield',
+        'description': 'Stored in inventory. Automatically prevents loss of one daily streak if candidate misses a day.',
+        'cost': 100,
+        'item_type': 'STREAK_SHIELD',
+        'image_url': null,
+        'min_level_required': 3,
+      },
+      {
+        'id': 7,
+        'name': 'Platinum Profile Frame',
+        'description': 'Premium animated platinum border around avatar.',
+        'cost': 250,
+        'item_type': 'FRAME',
+        'image_url': null,
+        'min_level_required': 5,
+      },
+      {
+        'id': 8,
+        'name': 'Cyber Blue Badge',
+        'description': 'Displays futuristic blue glow around dashboard stats card.',
+        'cost': 220,
+        'item_type': 'BADGE',
+        'image_url': null,
+        'min_level_required': 4,
+      },
+      {
+        'id': 9,
+        'name': 'Fire Aura',
+        'description': 'Animated flame effect behind profile avatar.',
+        'cost': 300,
+        'item_type': 'AURA',
+        'image_url': null,
+        'min_level_required': 6,
+      },
+      {
+        'id': 10,
+        'name': 'Ice Aura',
+        'description': 'Frost and snow particle effect behind profile avatar.',
+        'cost': 300,
+        'item_type': 'AURA',
+        'image_url': null,
+        'min_level_required': 6,
+      },
+      {
+        'id': 11,
+        'name': 'Lucky Wheel Ticket',
+        'description': 'Consumable. Grants one extra weekly spin.',
+        'cost': 200,
+        'item_type': 'WHEEL_TICKET',
+        'image_url': null,
+        'min_level_required': 4,
+      },
+      {
+        'id': 12,
+        'name': 'Test Theme Pack – Dark Neon',
+        'description': 'Changes aptitude test UI colors and dashboard appearance.',
+        'cost': 180,
+        'item_type': 'THEME',
+        'image_url': null,
+        'min_level_required': 3,
+      },
+      {
+        'id': 13,
+        'name': 'Victory Emote Pack',
+        'description': 'Unlocks celebratory animations shown after achievements.',
+        'cost': 100,
+        'item_type': 'EMOTE',
+        'image_url': null,
+        'min_level_required': 2,
+      },
+      {
+        'id': 14,
+        'name': 'Name Color Pack',
+        'description': 'Allows colored username display in leaderboards.',
+        'cost': 150,
+        'item_type': 'NAME_STYLE',
+        'image_url': null,
+        'min_level_required': 3,
+      },
+    ];
+
+    for (var item in storeItems) {
+      await _storeItemsBox.put(item['id'], item);
     }
   }
 }

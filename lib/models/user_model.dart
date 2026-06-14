@@ -17,6 +17,8 @@ class UserModel {
   final String? avatarUrl;
   final String? unlimitedLivesUntil;
   final String? lastActiveAt;
+  final String? xpBoosterUntil;
+  final String? coinBoosterUntil;
 
   UserModel({
     required this.id,
@@ -37,6 +39,8 @@ class UserModel {
     this.avatarUrl,
     this.unlimitedLivesUntil,
     this.lastActiveAt,
+    this.xpBoosterUntil,
+    this.coinBoosterUntil,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -59,6 +63,8 @@ class UserModel {
       avatarUrl: json['avatar_url'],
       unlimitedLivesUntil: json['unlimited_lives_until'],
       lastActiveAt: json['last_active_at'],
+      xpBoosterUntil: json['xp_booster_until'],
+      coinBoosterUntil: json['coin_booster_until'],
     );
   }
 
@@ -82,6 +88,8 @@ class UserModel {
       'avatar_url': avatarUrl,
       'unlimited_lives_until': unlimitedLivesUntil,
       'last_active_at': lastActiveAt,
+      'xp_booster_until': xpBoosterUntil,
+      'coin_booster_until': coinBoosterUntil,
     };
   }
 }

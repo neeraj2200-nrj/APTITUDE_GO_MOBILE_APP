@@ -83,7 +83,9 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
               painter: EtherealPainter(isDark: isDark),
             ),
           ),
-          children[_currentIndex],
+          Positioned.fill(
+            child: children[_currentIndex],
+          ),
           const AptixFloatingWidget(),
           
           // Floating Translucent Bottom Navigation Bar Capsule
@@ -547,57 +549,96 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
               );
             }
 
-            final frameEquipped = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 2);
-            final badgeEquipped = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 3);
+            final bool hasGoldFrame = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 2);
+            final bool hasPlatinumFrame = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 7);
+            final bool hasPurpleBadge = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 3);
+            final bool hasCyberBadge = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 8);
+            final bool hasFireAura = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 9);
+            final bool hasIceAura = auth.inventory.any((item) => item['is_equipped'] == true && item['item_id'] == 10);
             final progress = (user.exp % 100) / 100.0;
+
+            Widget avatarWidget = CircleAvatar(
+              radius: 36,
+              backgroundColor: AppConfig.primaryColor,
+              backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
+              child: user.avatarUrl == null
+                  ? Text(
+                      user.username[0].toUpperCase(),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 28,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
+                  : null,
+            );
+
+            // Apply Frame
+            if (hasPlatinumFrame) {
+              avatarWidget = RotatingPlatinumFrame(child: avatarWidget);
+            } else if (hasGoldFrame) {
+              avatarWidget = Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: AppConfig.goldGradient,
+                ),
+                child: avatarWidget,
+              );
+            }
+
+            // Apply Aura
+            if (hasFireAura) {
+              avatarWidget = PulsatingAura(
+                color1: Colors.deepOrange,
+                color2: Colors.red,
+                child: avatarWidget,
+              );
+            } else if (hasIceAura) {
+              avatarWidget = PulsatingAura(
+                color1: const Color(0xFF00E5FF),
+                color2: const Color(0xFFE0F7FA),
+                child: avatarWidget,
+              );
+            }
+
+            BoxDecoration? badgeDecoration;
+            if (hasPurpleBadge) {
+              badgeDecoration = BoxDecoration(
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF8A2BE2).withOpacity(0.35),
+                    blurRadius: 24,
+                    spreadRadius: 3,
+                  ),
+                ],
+              );
+            } else if (hasCyberBadge) {
+              badgeDecoration = BoxDecoration(
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF00E5FF).withOpacity(0.45),
+                    blurRadius: 24,
+                    spreadRadius: 3,
+                  ),
+                ],
+              );
+            }
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Avatar + Level card (Glass Card)
                 Container(
-                  decoration: badgeEquipped
-                      ? BoxDecoration(
-                          borderRadius: BorderRadius.circular(32),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF8A2BE2).withOpacity(0.35),
-                              blurRadius: 24,
-                              spreadRadius: 3,
-                            ),
-                          ],
-                        )
-                      : null,
+                  decoration: badgeDecoration,
                   child: GlassCard(
                     padding: const EdgeInsets.all(20),
                     child: Row(
                       children: [
-                        // Avatar frame
-                        Container(
-                          padding: EdgeInsets.all(frameEquipped ? 4 : 0),
-                          decoration: frameEquipped
-                              ? const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: AppConfig.accentGradient,
-                                )
-                              : null,
-                          child: CircleAvatar(
-                            radius: 36,
-                            backgroundColor: AppConfig.primaryColor,
-                            backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
-                            child: user.avatarUrl == null
-                                ? Text(
-                                    user.username[0].toUpperCase(),
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 28,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                        ),
-                      const SizedBox(width: 20),
+                        avatarWidget,
+                        const SizedBox(width: 20),
                       // Info
                       Expanded(
                         child: Column(
@@ -955,6 +996,127 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
           },
         ),
       ),
+    );
+  }
+}
+
+class RotatingPlatinumFrame extends StatefulWidget {
+  final Widget child;
+
+  const RotatingPlatinumFrame({
+    Key? key,
+    required this.child,
+  }) : super(key: key);
+
+  @override
+  State<RotatingPlatinumFrame> createState() => _RotatingPlatinumFrameState();
+}
+
+class _RotatingPlatinumFrameState extends State<RotatingPlatinumFrame> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _controller,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: SweepGradient(
+            colors: [
+              Color(0xFFE5E5E5),
+              Color(0xFFFFFFFF),
+              Color(0xFFB0B0B0),
+              Color(0xFFFFFFFF),
+              Color(0xFFE5E5E5),
+            ],
+          ),
+        ),
+        child: RotationTransition(
+          turns: ReverseAnimation(_controller), // Keep content upright
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class PulsatingAura extends StatefulWidget {
+  final Color color1;
+  final Color color2;
+  final Widget child;
+
+  const PulsatingAura({
+    Key? key,
+    required this.color1,
+    required this.color2,
+    required this.child,
+  }) : super(key: key);
+
+  @override
+  State<PulsatingAura> createState() => _PulsatingAuraState();
+}
+
+class _PulsatingAuraState extends State<PulsatingAura> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final val = _controller.value;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 84 + (val * 16),
+              height: 84 + (val * 16),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    widget.color1.withOpacity(0.6 * (1.0 - val * 0.3)),
+                    widget.color2.withOpacity(0.0),
+                  ],
+                ),
+              ),
+            ),
+            widget.child,
+          ],
+        );
+      },
     );
   }
 }

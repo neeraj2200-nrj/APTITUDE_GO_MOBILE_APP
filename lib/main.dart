@@ -67,6 +67,7 @@ class AptitudeGoApp extends StatelessWidget {
             : GoogleFonts.plusJakartaSansTextTheme(ThemeData.light().textTheme),
         appBarTheme: AppBarTheme(
           color: Colors.transparent,
+          centerTitle: false,
           iconTheme: const IconThemeData(color: AppConfig.textDark),
           titleTextStyle: isTest
               ? const TextStyle(
@@ -123,6 +124,7 @@ class AptitudeGoApp extends StatelessWidget {
             : GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme),
         appBarTheme: AppBarTheme(
           color: Colors.transparent,
+          centerTitle: false,
           iconTheme: const IconThemeData(color: AppConfig.textLight),
           titleTextStyle: isTest
               ? const TextStyle(
