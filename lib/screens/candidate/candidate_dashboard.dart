@@ -85,68 +85,92 @@ class _CandidateDashboardState extends State<CandidateDashboard> {
           ),
           children[_currentIndex],
           const AptixFloatingWidget(),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-        child: GlassCard(
-          radius: 9999, // Pill-shaped floating nav bar
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('profile'),
-                  isSelected: _currentIndex == 0,
-                  outlineIcon: Icons.person_outline,
-                  filledIcon: Icons.person,
-                  label: 'Profile',
-                  onTap: () => setState(() => _currentIndex = 0),
+          
+          // Floating Translucent Bottom Navigation Bar Capsule
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 20,
+            child: Container(
+              height: 64,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: AppConfig.neumorphicRaisedShadows(isDark: isDark),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xCC1B1E30) : const Color(0xCCF0F2F8),
+                      borderRadius: BorderRadius.circular(32),
+                      border: Border.all(
+                        color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.05),
+                        width: 1.5,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('profile'),
+                            isSelected: _currentIndex == 0,
+                            outlineIcon: Icons.person_outline,
+                            filledIcon: Icons.person,
+                            label: 'Profile',
+                            onTap: () => setState(() => _currentIndex = 0),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('arena'),
+                            isSelected: _currentIndex == 1,
+                            outlineIcon: Icons.sports_esports_outlined,
+                            filledIcon: Icons.sports_esports,
+                            label: 'Arena',
+                            onTap: () => setState(() => _currentIndex = 1),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('jobs'),
+                            isSelected: _currentIndex == 2,
+                            outlineIcon: Icons.work_outline,
+                            filledIcon: Icons.work,
+                            label: 'Jobs',
+                            onTap: () => setState(() => _currentIndex = 2),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('store'),
+                            isSelected: _currentIndex == 3,
+                            outlineIcon: Icons.storefront_outlined,
+                            filledIcon: Icons.storefront,
+                            label: 'Store',
+                            onTap: () => setState(() => _currentIndex = 3),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('chat'),
+                            isSelected: _currentIndex == 4,
+                            outlineIcon: Icons.chat_bubble_outline,
+                            filledIcon: Icons.chat_bubble,
+                            label: 'Chat',
+                            onTap: () => setState(() => _currentIndex = 4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('arena'),
-                  isSelected: _currentIndex == 1,
-                  outlineIcon: Icons.sports_esports_outlined,
-                  filledIcon: Icons.sports_esports,
-                  label: 'Arena',
-                  onTap: () => setState(() => _currentIndex = 1),
-                ),
-              ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('jobs'),
-                  isSelected: _currentIndex == 2,
-                  outlineIcon: Icons.work_outline,
-                  filledIcon: Icons.work,
-                  label: 'Jobs',
-                  onTap: () => setState(() => _currentIndex = 2),
-                ),
-              ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('store'),
-                  isSelected: _currentIndex == 3,
-                  outlineIcon: Icons.storefront_outlined,
-                  filledIcon: Icons.storefront,
-                  label: 'Store',
-                  onTap: () => setState(() => _currentIndex = 3),
-                ),
-              ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('chat'),
-                  isSelected: _currentIndex == 4,
-                  outlineIcon: Icons.chat_bubble_outline,
-                  filledIcon: Icons.chat_bubble,
-                  label: 'Chat',
-                  onTap: () => setState(() => _currentIndex = 4),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -925,7 +949,7 @@ class _CandidateProfileTabState extends State<CandidateProfileTab> {
                     ),
                   )).toList(),
                 
-                const SizedBox(height: 80), // Safe spacing for floating bottom bar
+                const SizedBox(height: 100), // Safe spacing for floating bottom bar
               ],
             );
           },

@@ -16,6 +16,7 @@ class UserModel {
   final bool isSuperuser;
   final String? avatarUrl;
   final String? unlimitedLivesUntil;
+  final String? lastActiveAt;
 
   UserModel({
     required this.id,
@@ -35,6 +36,7 @@ class UserModel {
     required this.isSuperuser,
     this.avatarUrl,
     this.unlimitedLivesUntil,
+    this.lastActiveAt,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -56,6 +58,7 @@ class UserModel {
       isSuperuser: json['is_superuser'] ?? false,
       avatarUrl: json['avatar_url'],
       unlimitedLivesUntil: json['unlimited_lives_until'],
+      lastActiveAt: json['last_active_at'],
     );
   }
 
@@ -78,6 +81,7 @@ class UserModel {
       'is_superuser': isSuperuser,
       'avatar_url': avatarUrl,
       'unlimited_lives_until': unlimitedLivesUntil,
+      'last_active_at': lastActiveAt,
     };
   }
 }

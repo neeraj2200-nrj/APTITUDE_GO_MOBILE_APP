@@ -402,7 +402,7 @@ class _ArenaHomeScreenState extends State<ArenaHomeScreen> {
             },
           ),
           
-          const SizedBox(height: 80), // Safe bottom spacing
+          const SizedBox(height: 100), // Safe bottom spacing
         ],
       ),
     );

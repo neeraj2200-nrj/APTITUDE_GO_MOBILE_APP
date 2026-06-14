@@ -5,10 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../config.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/practice_provider.dart';
+import '../../providers/admin_provider.dart';
 import '../../models/question_model.dart';
 import '../../widgets/tactile_glass_widgets.dart';
 import '../../widgets/question_text_parser.dart';
+import '../../widgets/test_integrity_guard.dart';
 import 'result_screen.dart';
+import 'malpractice_terminated_screen.dart';
 
 class TestInterfaceScreen extends StatefulWidget {
   const TestInterfaceScreen({Key? key}) : super(key: key);
@@ -19,13 +22,21 @@ class TestInterfaceScreen extends StatefulWidget {
 
 class _TestInterfaceScreenState extends State<TestInterfaceScreen> {
   Timer? _timer;
-  int _timeRemaining = 600; // 10 minutes global test timer
+  int _timeRemaining = 60; // Default, set dynamically per question
   final Map<int, TextEditingController> _codingControllers = {};
 
   @override
   void initState() {
     super.initState();
-    _startTimer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final practice = Provider.of<PracticeProvider>(context, listen: false);
+      if (practice.activeQuestions.isNotEmpty) {
+        setState(() {
+          _timeRemaining = practice.activeQuestions[practice.currentQuestionIndex].timeLimit;
+        });
+      }
+      _startTimer();
+    });
   }
 
   @override
@@ -44,17 +55,45 @@ class _TestInterfaceScreenState extends State<TestInterfaceScreen> {
           _timeRemaining--;
         });
       } else {
-        _timer?.cancel();
-        _autoSubmit();
+        _handleTimeOut();
       }
     });
   }
 
-  void _autoSubmit() {
+  void _handleTimeOut() {
+    final practice = Provider.of<PracticeProvider>(context, listen: false);
+    final questions = practice.activeQuestions;
+    final currentIdx = practice.currentQuestionIndex;
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Time is up! Submitting your test automatically.')),
+      SnackBar(
+        content: Text('Time is up for Question ${currentIdx + 1}! Moving to next.'),
+        duration: const Duration(seconds: 1),
+        backgroundColor: AppConfig.dangerColor,
+      ),
     );
-    _submit();
+
+    if (currentIdx == questions.length - 1) {
+      _submit();
+    } else {
+      _goToQuestion(currentIdx + 1, questions);
+    }
+  }
+
+  void _goToQuestion(int index, List<QuestionModel> questions) {
+    final practice = Provider.of<PracticeProvider>(context, listen: false);
+    
+    // Save coding answers before switching
+    final currentIdx = practice.currentQuestionIndex;
+    final question = questions[currentIdx];
+    if (question.isCoding && _codingControllers.containsKey(question.id)) {
+      practice.saveAnswer(currentIdx + 1, codeAnswer: _codingControllers[question.id]!.text);
+    }
+    
+    practice.setQuestionIndex(index);
+    setState(() {
+      _timeRemaining = questions[index].timeLimit;
+    });
   }
 
   void _submit() async {
@@ -93,6 +132,33 @@ class _TestInterfaceScreenState extends State<TestInterfaceScreen> {
     return '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
   }
 
+  void _handleMalpracticeTerminated(String reason) async {
+    _timer?.cancel();
+    final practice = Provider.of<PracticeProvider>(context, listen: false);
+    
+    // Save coding answers from controllers before submitting
+    for (int i = 0; i < practice.activeQuestions.length; i++) {
+      final q = practice.activeQuestions[i];
+      if (q.isCoding && _codingControllers.containsKey(q.id)) {
+        practice.saveAnswer(i + 1, codeAnswer: _codingControllers[q.id]!.text);
+      }
+    }
+
+    await practice.submitTest();
+
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MalpracticeTerminatedScreen(
+            title: practice.activeCategoryName ?? 'Solo Practice Test',
+            reason: reason,
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final practice = Provider.of<PracticeProvider>(context);
@@ -116,196 +182,216 @@ class _TestInterfaceScreenState extends State<TestInterfaceScreen> {
       _codingControllers[question.id] = TextEditingController(text: savedAnswer);
     }
 
-    return Scaffold(
-      backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
-      appBar: AppBar(
-        title: Text(
-          practice.activeCategoryName ?? 'Test Arena',
-          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.close, color: isDark ? AppConfig.textLight : AppConfig.textDark),
-          onPressed: () {
-            showDialog(
-              context: context,
-              builder: (context) => AlertDialog(
-                backgroundColor: AppConfig.surfaceContainer,
-                title: Text(
-                  'Exit Test?',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: AppConfig.textDark),
-                ),
-                content: Text(
-                  'Are you sure you want to exit? Your progress will be lost and lives will not be refunded.',
-                  style: GoogleFonts.plusJakartaSans(color: AppConfig.textDark),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text('Resume', style: GoogleFonts.plusJakartaSans(color: AppConfig.textMuted)),
+    final admin = Provider.of<AdminProvider>(context);
+    final isMalpracticeControlVisible = admin.antiMalpracticeEnabled;
+
+    return TestIntegrityGuard(
+      isSolo: true,
+      onTerminated: () {
+        _handleMalpracticeTerminated("Test integrity score reached 0 due to multiple violations.");
+      },
+      builder: (context, integrityScore, integrityState, lastViolation) {
+        return PopScope(
+          canPop: false,
+          child: Scaffold(
+            backgroundColor: isDark ? AppConfig.bgDark : AppConfig.bgLight,
+            appBar: AppBar(
+              title: Text(
+                practice.activeCategoryName ?? 'Test Arena',
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+              ),
+              automaticallyImplyLeading: false,
+              actions: [
+                // Integrity Score display as a badge
+                if (isMalpracticeControlVisible) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: integrityState == IntegrityState.safe
+                          ? Colors.green.withOpacity(0.12)
+                          : (integrityState == IntegrityState.warning
+                              ? Colors.amber.withOpacity(0.12)
+                              : AppConfig.dangerColor.withOpacity(0.15)),
+                      borderRadius: BorderRadius.circular(9999),
+                      border: Border.all(
+                        color: integrityState == IntegrityState.safe
+                            ? Colors.green
+                            : (integrityState == IntegrityState.warning
+                                ? Colors.amber
+                                : AppConfig.dangerColor),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          integrityState == IntegrityState.safe
+                              ? Icons.shield_outlined
+                              : (integrityState == IntegrityState.warning
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.gavel_rounded),
+                          size: 14,
+                          color: integrityState == IntegrityState.safe
+                              ? Colors.green
+                              : (integrityState == IntegrityState.warning
+                                  ? Colors.amber
+                                  : AppConfig.dangerColor),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Integrity: $integrityScore%',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                            color: integrityState == IntegrityState.safe
+                                ? Colors.green
+                                : (integrityState == IntegrityState.warning
+                                    ? Colors.amber
+                                    : AppConfig.dangerColor),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pop(context); // Close dialog
-                      Navigator.pop(context); // Exit test screen
-                    },
-                    child: Text('Exit', style: GoogleFonts.plusJakartaSans(color: Colors.redAccent, fontWeight: FontWeight.bold)),
-                  ),
+                  const SizedBox(width: 8),
                 ],
-              ),
-            );
-          },
-        ),
-        actions: [
-          // Timer display as glassmorphic badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            margin: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
-            decoration: BoxDecoration(
-              color: _timeRemaining < 60
-                  ? AppConfig.dangerColor.withOpacity(0.15)
-                  : AppConfig.primaryColor.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(9999),
-              border: Border.all(
-                color: _timeRemaining < 60 ? AppConfig.dangerColor : AppConfig.primaryColor,
-                width: 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.timer_outlined,
-                  size: 16,
-                  color: _timeRemaining < 60 ? AppConfig.dangerColor : AppConfig.primaryColor,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  _formatTime(_timeRemaining),
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    color: _timeRemaining < 60 ? AppConfig.dangerColor : AppConfig.primaryColor,
+                // Timer display with clock icon
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  margin: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
+                  decoration: BoxDecoration(
+                    color: _timeRemaining < 15
+                        ? AppConfig.dangerColor.withOpacity(0.15)
+                        : AppConfig.primaryColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(9999),
+                    border: Border.all(
+                      color: _timeRemaining < 15 ? AppConfig.dangerColor : AppConfig.primaryColor,
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.timer_outlined,
+                        size: 16,
+                        color: _timeRemaining < 15 ? AppConfig.dangerColor : AppConfig.primaryColor,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _formatTime(_timeRemaining),
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          color: _timeRemaining < 15 ? AppConfig.dangerColor : AppConfig.primaryColor,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          )
-        ],
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Stack(
-        children: [
-          // Background Painter
-          Positioned.fill(
-            child: CustomPaint(
-              painter: EtherealPainter(isDark: isDark),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Progress indicator bar
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Question $questionNumber of ${questions.length}',
-                        style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? AppConfig.textLight : AppConfig.textDark),
-                      ),
-                      Text(
-                        '${((questionNumber / questions.length) * 100).toInt()}% Done',
-                        style: GoogleFonts.plusJakartaSans(color: AppConfig.primaryColor, fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
-                    ],
+            body: Stack(
+              children: [
+                // Background Painter
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: EtherealPainter(isDark: isDark),
                   ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: LinearProgressIndicator(
-                      value: questionNumber / questions.length,
-                      backgroundColor: isDark ? Colors.white12 : Colors.grey[300],
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppConfig.primaryColor),
-                      minHeight: 8,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  
-                  // Question card & Options
-                  Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          GlassCard(
-                            padding: const EdgeInsets.all(20),
-                            child: QuestionTextParser.buildQuestionContent(
-                              question.text,
-                              textStyle: GoogleFonts.plusJakartaSans(
-                                fontSize: 16, 
-                                height: 1.5, 
-                                fontWeight: FontWeight.w500,
-                                color: isDark ? AppConfig.textLight : AppConfig.textDark,
-                              ),
+                ),
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Progress indicator bar
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Question $questionNumber of ${questions.length}',
+                              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? AppConfig.textLight : AppConfig.textDark),
+                            ),
+                            Text(
+                              '${((questionNumber / questions.length) * 100).toInt()}% Done',
+                              style: GoogleFonts.plusJakartaSans(color: AppConfig.primaryColor, fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            value: questionNumber / questions.length,
+                            backgroundColor: isDark ? Colors.white12 : Colors.grey[300],
+                            valueColor: const AlwaysStoppedAnimation<Color>(AppConfig.primaryColor),
+                            minHeight: 8,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        
+                        // Question card & Options
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                GlassCard(
+                                  padding: const EdgeInsets.all(20),
+                                  child: QuestionTextParser.buildQuestionContent(
+                                    question.text,
+                                    textStyle: GoogleFonts.plusJakartaSans(
+                                      fontSize: 16, 
+                                      height: 1.5, 
+                                      fontWeight: FontWeight.w500,
+                                      color: isDark ? AppConfig.textLight : AppConfig.textDark,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                                
+                                // Answering Options
+                                if (question.isCoding)
+                                  _buildCodingInterface(question, isDark)
+                                else
+                                  _buildMcqOptions(question, questionNumber, practice, isDark),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          
-                          // Answering Options
-                          if (question.isCoding)
-                            _buildCodingInterface(question, isDark)
-                          else
-                            _buildMcqOptions(question, questionNumber, practice, isDark),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Navigation panel
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TactileButton(
+                                text: currentIdx == questions.length - 1 ? 'Submit Test' : 'Next',
+                                onPressed: () {
+                                  if (question.isCoding) {
+                                    practice.saveAnswer(questionNumber, codeAnswer: _codingControllers[question.id]!.text);
+                                  }
+                                  if (currentIdx == questions.length - 1) {
+                                    _submit();
+                                  } else {
+                                    _goToQuestion(currentIdx + 1, questions);
+                                  }
+                                },
+                                icon: currentIdx == questions.length - 1 ? Icons.check : Icons.navigate_next,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  
-                  // Navigation panel
-                  Row(
-                    children: [
-                      if (currentIdx > 0)
-                        Expanded(
-                          child: TactileButton(
-                            text: 'Previous',
-                            isPrimary: false,
-                            onPressed: () {
-                              if (question.isCoding) {
-                                practice.saveAnswer(questionNumber, codeAnswer: _codingControllers[question.id]!.text);
-                              }
-                              practice.setQuestionIndex(currentIdx - 1);
-                            },
-                            icon: Icons.navigate_before,
-                          ),
-                        ),
-                      if (currentIdx > 0) const SizedBox(width: 16),
-                      Expanded(
-                        child: TactileButton(
-                          text: currentIdx == questions.length - 1 ? 'Submit Test' : 'Next',
-                          onPressed: () {
-                            if (question.isCoding) {
-                              practice.saveAnswer(questionNumber, codeAnswer: _codingControllers[question.id]!.text);
-                            }
-                            if (currentIdx == questions.length - 1) {
-                              _submit();
-                            } else {
-                              practice.setQuestionIndex(currentIdx + 1);
-                            }
-                          },
-                          icon: currentIdx == questions.length - 1 ? Icons.check : Icons.navigate_next,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

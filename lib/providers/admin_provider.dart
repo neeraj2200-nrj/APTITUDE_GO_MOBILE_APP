@@ -17,8 +17,52 @@ class AdminProvider extends ChangeNotifier {
   List<dynamic> _allQuestions = [];
   
   bool _antiMalpracticeEnabled = true;
+  bool _soloAppSwitchEnabled = true;
+  bool _soloSplitScreenEnabled = true;
+  bool _soloScreenshotEnabled = true;
+  bool _soloScreenRecordingEnabled = true;
+  bool _recruiterAppSwitchEnabled = true;
+  bool _recruiterSplitScreenEnabled = true;
+  bool _recruiterScreenshotEnabled = true;
+  bool _recruiterScreenRecordingEnabled = true;
+
   bool _isLoading = false;
   String? _errorMessage;
+
+  AdminProvider() {
+    _loadSettings();
+  }
+
+  void _loadSettings() {
+    try {
+      if (_db.authBox.isOpen) {
+        _antiMalpracticeEnabled = _db.authBox.get('global_anti_malpractice_enabled', defaultValue: true) as bool;
+        _soloAppSwitchEnabled = _db.authBox.get('solo_app_switch_enabled', defaultValue: true) as bool;
+        _soloSplitScreenEnabled = _db.authBox.get('solo_split_screen_enabled', defaultValue: true) as bool;
+        _soloScreenshotEnabled = _db.authBox.get('solo_screenshot_enabled', defaultValue: true) as bool;
+        _soloScreenRecordingEnabled = _db.authBox.get('solo_screen_recording_enabled', defaultValue: true) as bool;
+
+        _recruiterAppSwitchEnabled = _db.authBox.get('recruiter_app_switch_enabled', defaultValue: true) as bool;
+        _recruiterSplitScreenEnabled = _db.authBox.get('recruiter_split_screen_enabled', defaultValue: true) as bool;
+        _recruiterScreenshotEnabled = _db.authBox.get('recruiter_screenshot_enabled', defaultValue: true) as bool;
+        _recruiterScreenRecordingEnabled = _db.authBox.get('recruiter_screen_recording_enabled', defaultValue: true) as bool;
+      }
+    } catch (e) {
+      print('AdminProvider: Error loading settings: $e');
+    }
+  }
+
+  Future<void> updateSetting(String key, bool value) async {
+    try {
+      if (_db.authBox.isOpen) {
+        await _db.authBox.put(key, value);
+        _loadSettings();
+        notifyListeners();
+      }
+    } catch (e) {
+      print('AdminProvider: Error updating setting: $e');
+    }
+  }
 
   Map<String, dynamic> get stats => _stats;
   List<String> get growthLabels => _growthLabels;
@@ -32,8 +76,17 @@ class AdminProvider extends ChangeNotifier {
   List<dynamic> get allQuestions => _allQuestions;
   
   bool get antiMalpracticeEnabled => _antiMalpracticeEnabled;
+  bool get soloAppSwitchEnabled => _soloAppSwitchEnabled;
+  bool get soloSplitScreenEnabled => _soloSplitScreenEnabled;
+  bool get soloScreenshotEnabled => _soloScreenshotEnabled;
+  bool get soloScreenRecordingEnabled => _soloScreenRecordingEnabled;
+  bool get recruiterAppSwitchEnabled => _recruiterAppSwitchEnabled;
+  bool get recruiterSplitScreenEnabled => _recruiterSplitScreenEnabled;
+  bool get recruiterScreenshotEnabled => _recruiterScreenshotEnabled;
+  bool get recruiterScreenRecordingEnabled => _recruiterScreenRecordingEnabled;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
 
   Future<void> fetchAdminDashboard() async {
     _isLoading = true;
@@ -70,7 +123,7 @@ class AdminProvider extends ChangeNotifier {
             totalCandidates++;
           }
 
-          // Filter out default system accounts from lists
+          // Filter out default admin, recruiter, and candidate system accounts from lists
           if (uNameLower == 'admin' || uNameLower == 'recruiter' || uNameLower == 'candidate') {
             continue;
           }
@@ -209,6 +262,13 @@ class AdminProvider extends ChangeNotifier {
 
   Future<bool> toggleMalpractice() async {
     _antiMalpracticeEnabled = !_antiMalpracticeEnabled;
+    try {
+      if (_db.authBox.isOpen) {
+        await _db.authBox.put('global_anti_malpractice_enabled', _antiMalpracticeEnabled);
+      }
+    } catch (e) {
+      print('AdminProvider: Error toggling malpractice: $e');
+    }
     notifyListeners();
     return true;
   }
@@ -372,6 +432,47 @@ class AdminProvider extends ChangeNotifier {
       return true;
     } catch (e) {
       _errorMessage = 'Failed to add question: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateQuestion({
+    required int id,
+    required String text,
+    required String categorySlug,
+    required String difficulty,
+    required List<Map<String, dynamic>> options,
+    required String explanation,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final questionsBox = _db.questionsBox;
+      
+      final questionData = {
+        'id': id,
+        'category_slug': categorySlug,
+        'text': text,
+        'question_type': 'MCQ',
+        'difficulty': difficulty.toUpperCase(),
+        'time_limit': 60,
+        'explanation': explanation.isEmpty ? 'Explanation: The correct answer is selected.' : explanation,
+        'is_coding': false,
+        'options': options,
+      };
+
+      await questionsBox.put(id, questionData);
+      await questionsBox.put(id.toString(), questionData);
+      await fetchAdminDashboard();
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Failed to update question: $e';
       _isLoading = false;
       notifyListeners();
       return false;

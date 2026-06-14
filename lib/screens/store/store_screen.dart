@@ -176,7 +176,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             childAspectRatio: 0.73,
                           ),
                           itemCount: store.storeItems.length,
-                          padding: const EdgeInsets.only(bottom: 80),
+                          padding: const EdgeInsets.only(bottom: 100),
                           itemBuilder: (context, index) {
                             final item = store.storeItems[index];
                             final owned = item['owned'] ?? false;

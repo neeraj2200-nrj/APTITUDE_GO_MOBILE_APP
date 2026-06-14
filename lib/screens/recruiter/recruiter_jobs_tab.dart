@@ -749,7 +749,7 @@ class _RecruiterJobsTabState extends State<RecruiterJobsTab> {
                         )
                       : ListView.builder(
                           itemCount: recruiterJobs.length,
-                          padding: const EdgeInsets.only(bottom: 80),
+                          padding: const EdgeInsets.only(bottom: 100),
                           itemBuilder: (context, index) {
                             final job = recruiterJobs[index];
                             final applicantCount = job.applicants.length;

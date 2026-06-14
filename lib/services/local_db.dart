@@ -73,8 +73,22 @@ class LocalDatabase {
     if (_usersBox.isEmpty) {
       print('LocalDatabase init: users box is empty, seeding default data...');
       await _seedData();
+    }    // Ensure all users in local DB have a last_active_at timestamp to avoid "unknown" active time
+    for (var key in _usersBox.keys) {
+      final uData = _usersBox.get(key);
+      if (uData != null && uData['last_active_at'] == null) {
+        final Map<String, dynamic> updated = Map<String, dynamic>.from(uData);
+        final String usernameLower = (uData['username'] ?? '').toString().toLowerCase();
+        if (usernameLower == 'candidate') {
+          updated['last_active_at'] = DateTime.now().subtract(const Duration(days: 3)).toIso8601String();
+        } else if (usernameLower == 'recruiter') {
+          updated['last_active_at'] = DateTime.now().subtract(const Duration(hours: 4)).toIso8601String();
+        } else {
+          updated['last_active_at'] = DateTime.now().subtract(const Duration(days: 1)).toIso8601String();
+        }
+        await _usersBox.put(key, updated);
+      }
     }
-
     // Purge old dummy seeded jobs
     await _jobsBox.delete(1);
     await _jobsBox.delete(2);
@@ -109,6 +123,7 @@ class LocalDatabase {
       'linkedin_url': '',
       'github_url': '',
       'avatar_url': null,
+      'last_active_at': DateTime.now().toIso8601String(),
     });
 
     await _usersBox.put('recruiter', {
@@ -129,6 +144,7 @@ class LocalDatabase {
       'linkedin_url': 'https://linkedin.com/in/recruiter',
       'github_url': '',
       'avatar_url': null,
+      'last_active_at': DateTime.now().subtract(const Duration(hours: 4)).toIso8601String(),
     });
 
     await _usersBox.put('candidate', {
@@ -149,6 +165,7 @@ class LocalDatabase {
       'linkedin_url': 'https://linkedin.com/in/candidate',
       'github_url': 'https://github.com/candidate',
       'avatar_url': null,
+      'last_active_at': DateTime.now().subtract(const Duration(days: 3)).toIso8601String(),
     });
 
     // 2. Seed Default Categories

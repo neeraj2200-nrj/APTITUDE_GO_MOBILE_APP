@@ -66,7 +66,7 @@ class _InboxScreenState extends State<InboxScreen> {
                           )
                         : ListView.builder(
                             itemCount: provider.conversations.length,
-                            padding: const EdgeInsets.only(bottom: 80),
+                            padding: const EdgeInsets.only(bottom: 100),
                             itemBuilder: (context, index) {
                               final conv = provider.conversations[index];
                               final otherUser = conv['other_user'] ?? {};

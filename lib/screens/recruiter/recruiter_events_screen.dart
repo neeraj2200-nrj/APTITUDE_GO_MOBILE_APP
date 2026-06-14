@@ -474,7 +474,7 @@ class _RecruiterEventsTabState extends State<RecruiterEventsTab> {
                         )
                       : ListView.builder(
                           itemCount: provider.recruiterEvents.length,
-                          padding: const EdgeInsets.only(bottom: 80),
+                          padding: const EdgeInsets.only(bottom: 100),
                           itemBuilder: (context, index) {
                             final event = provider.recruiterEvents[index];
                             

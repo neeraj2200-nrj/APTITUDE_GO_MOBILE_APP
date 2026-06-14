@@ -278,6 +278,7 @@ class AuthProvider extends ChangeNotifier {
         'linkedin_url': '',
         'github_url': '',
         'avatar_url': null,
+        'last_active_at': DateTime.now().toIso8601String(),
       };
 
       await usersBox.put(username, userPayload);
@@ -302,6 +303,10 @@ class AuthProvider extends ChangeNotifier {
       if (uData != null) {
         final Map<String, dynamic> cleanData = Map<String, dynamic>.from(uData);
         
+        // --- Inactivity Update Logic ---
+        cleanData['last_active_at'] = DateTime.now().toIso8601String();
+        // -------------------------------
+        
         // --- Midnight 12 AM Hearts Auto-Refill Logic ---
         final String lastRefillKey = 'last_refill_date_$username';
         final String? lastRefillDateStr = _db.authBox.get(lastRefillKey);
@@ -309,11 +314,12 @@ class AuthProvider extends ChangeNotifier {
         
         if (lastRefillDateStr != currentDateStr) {
           cleanData['lives'] = 5;
-          await usersBox.put(username, cleanData);
           await _db.authBox.put(lastRefillKey, currentDateStr);
           print('AuthProvider: Auto-refilled lives to 5 because date changed from $lastRefillDateStr to $currentDateStr');
         }
         // -----------------------------------------------
+
+        await usersBox.put(username, cleanData);
 
         _currentUser = UserModel.fromJson(cleanData);
       }

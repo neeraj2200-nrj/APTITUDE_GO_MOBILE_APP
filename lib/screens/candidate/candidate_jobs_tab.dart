@@ -278,7 +278,7 @@ class _CandidateJobsTabState extends State<CandidateJobsTab> {
 
           return ListView.builder(
             itemCount: jobsProv.jobs.length,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: const EdgeInsets.only(left: 20, right: 20, top: 16, bottom: 100),
             itemBuilder: (context, index) {
               final job = jobsProv.jobs[index];
               return TactileCard(

@@ -76,68 +76,92 @@ class _RecruiterDashboardState extends State<RecruiterDashboard> {
             ),
           ),
           children[_currentIndex],
-        ],
-      ),
-      bottomNavigationBar: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-        child: GlassCard(
-          radius: 9999, // Pill-shaped floating nav bar
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('candidates'),
-                  isSelected: _currentIndex == 0,
-                  outlineIcon: Icons.people_outline,
-                  filledIcon: Icons.people,
-                  label: 'Candidates',
-                  onTap: () => setState(() => _currentIndex = 0),
+          
+          // Floating Translucent Bottom Navigation Bar Capsule
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 20,
+            child: Container(
+              height: 64,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: AppConfig.neumorphicRaisedShadows(isDark: isDark),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xCC1B1E30) : const Color(0xCCF0F2F8),
+                      borderRadius: BorderRadius.circular(32),
+                      border: Border.all(
+                        color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.05),
+                        width: 1.5,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('candidates'),
+                            isSelected: _currentIndex == 0,
+                            outlineIcon: Icons.people_outline,
+                            filledIcon: Icons.people,
+                            label: 'Candidates',
+                            onTap: () => setState(() => _currentIndex = 0),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('events'),
+                            isSelected: _currentIndex == 1,
+                            outlineIcon: Icons.event_note_outlined,
+                            filledIcon: Icons.event_note,
+                            label: 'Events',
+                            onTap: () => setState(() => _currentIndex = 1),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('jobs'),
+                            isSelected: _currentIndex == 2,
+                            outlineIcon: Icons.work_outline,
+                            filledIcon: Icons.work,
+                            label: 'Jobs',
+                            onTap: () => setState(() => _currentIndex = 2),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('inbox'),
+                            isSelected: _currentIndex == 3,
+                            outlineIcon: Icons.mail_outline,
+                            filledIcon: Icons.mail,
+                            label: 'Inbox',
+                            onTap: () => setState(() => _currentIndex = 3),
+                          ),
+                        ),
+                        Expanded(
+                          child: AnimatedNavItem(
+                            key: const ValueKey('profile'),
+                            isSelected: _currentIndex == 4,
+                            outlineIcon: Icons.business_outlined,
+                            filledIcon: Icons.business,
+                            label: 'Company',
+                            onTap: () => setState(() => _currentIndex = 4),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('events'),
-                  isSelected: _currentIndex == 1,
-                  outlineIcon: Icons.event_note_outlined,
-                  filledIcon: Icons.event_note,
-                  label: 'Events',
-                  onTap: () => setState(() => _currentIndex = 1),
-                ),
-              ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('jobs'),
-                  isSelected: _currentIndex == 2,
-                  outlineIcon: Icons.work_outline,
-                  filledIcon: Icons.work,
-                  label: 'Jobs',
-                  onTap: () => setState(() => _currentIndex = 2),
-                ),
-              ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('inbox'),
-                  isSelected: _currentIndex == 3,
-                  outlineIcon: Icons.mail_outline,
-                  filledIcon: Icons.mail,
-                  label: 'Inbox',
-                  onTap: () => setState(() => _currentIndex = 3),
-                ),
-              ),
-              Expanded(
-                child: AnimatedNavItem(
-                  key: const ValueKey('profile'),
-                  isSelected: _currentIndex == 4,
-                  outlineIcon: Icons.business_outlined,
-                  filledIcon: Icons.business,
-                  label: 'Company',
-                  onTap: () => setState(() => _currentIndex = 4),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -239,7 +263,7 @@ class _RecruiterCandidatesTabState extends State<RecruiterCandidatesTab> {
 
                   return ListView.builder(
                     itemCount: list.length,
-                    padding: const EdgeInsets.only(bottom: 80),
+                    padding: const EdgeInsets.only(bottom: 100),
                     itemBuilder: (context, index) {
                       final cand = list[index];
                       

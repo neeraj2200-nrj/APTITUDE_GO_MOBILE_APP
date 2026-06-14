@@ -388,7 +388,7 @@ class _RecruiterProfileTabState extends State<RecruiterProfileTab> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 80),
+                const SizedBox(height: 100),
               ],
             ),
           ),
