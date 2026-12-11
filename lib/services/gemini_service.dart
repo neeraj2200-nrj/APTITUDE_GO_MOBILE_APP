@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class GeminiService {
-  static String get _apiKey => dotenv.env['GEMINI_API_KEY'] ?? "AQ.Ab8RN6KujkTvxyJ-zQ71Nbr_irzLvx5cmO074BGYJfZHi-zHNQ";
+  static String get _apiKey => dotenv.env['GEMINI_API_KEY'] ?? 'YOUR_GEMINI_API_KEY_HERE';
   static const String _model = "gemini-2.5-flash";
 
   Future<String> askAptix(String userMessage, Map<String, dynamic> userStats, List<Map<String, String>> chatHistory) async {
